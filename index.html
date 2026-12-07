@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<!--
+  ============================================================
+  BUN'S Club 84' — MAQUETTE site vitrine + commande à emporter
+  ============================================================
+  COMMENT TESTER (aucun serveur nécessaire, ouvrir index.html dans le navigateur) :
+   1. Ajoutez des produits depuis le menu (« + Ajouter »), ouvrez le panier, cliquez « Commander ».
+   2. Remplissez prénom / téléphone / créneau, validez : vous obtenez un numéro (#004, #005…).
+   3. En bas de page, cliquez « Espace équipe 🔒 » et tapez le code 8484.
+      → Écran cuisine : les commandes, leur statut (cliquer pour avancer), CA du jour.
+   Astuce : ouvrez l'espace équipe dans un 2e onglet, passez une commande dans le 1er :
+   elle apparaît en moins de 5 s avec un son + flash.
+  Tout est stocké en localStorage (aucun backend, aucun paiement).
+  3 fausses commandes sont créées au premier chargement.
+
+  CE QUI SE MODIFIE FACILEMENT (dans le <script> en bas) :
+   - MENU            : tableau des produits (catégorie, nom, description, prix, options)
+   - HOURS           : horaires d'ouverture
+   - MORNING_END     : heure limite des produits Morning'
+   - TEAM_PIN        : code de l'espace équipe
+   - SMILE_EAT_URL   : lien de livraison
+   - Couleurs        : variables CSS dans :root
+   - Images          : dossier assets/
+-->
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BUN'S Club 84' · Brunch & Burger · Annecy</title>
+<meta name="description" content="BUN'S Club 84' — Brunch & Burger au cœur d'Annecy. Sur place ou à emporter, salé et sucré toute la journée.">
+<meta name="theme-color" content="#7A1A35">
+<meta name="robots" content="noindex, nofollow"><!-- maquette de démonstration : ne pas indexer -->
+<link rel="icon" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Allura&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500&family=Bebas+Neue&family=Bowlby+One&display=swap" rel="stylesheet">
+<script>
+  // Image absente => bloc bordeaux avec le nom du produit (jamais d'image cassée)
+  function imgFail(img) {
+    var d = document.createElement('div');
+    d.className = 'img-fallback ' + (img.dataset.cls || '');
+    d.textContent = img.dataset.name || img.alt || "BUN'S";
+    img.replaceWith(d);
+  }
+</script>
+<style>
+:root{
+  --bordeaux:#7A1A35; --bordeaux-fonce:#5C1226; --creme:#FCEEDC; --creme-fonce:#F3E2C9; --blanc:#FFFDF9;
+  --f-logo:'Bebas Neue','Anton',Impact,sans-serif;
+  --f-script:'Allura','Mr Dafoe',cursive;
+  --f-club:'Bowlby One','Rubik Mono One',sans-serif;
+  --f-text:'Barlow',system-ui,sans-serif;
+  --header-h:64px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:var(--header-h)}
+body{font-family:var(--f-text);background:var(--creme);color:var(--bordeaux);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+img{max-width:100%;display:block}
+a{color:inherit}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+button:disabled{cursor:not-allowed}
+.wrap{max-width:1120px;margin:0 auto;padding:0 18px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* --- Signature : frise damier --- */
+.damier{height:28px;background:repeating-conic-gradient(var(--bordeaux) 0 25%,var(--creme) 0 50%) 0 0/28px 28px}
+.damier.small{height:18px;background-size:18px 18px}
+
+/* --- Boutons --- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5em;font-family:var(--f-logo);font-size:1.35rem;letter-spacing:.06em;padding:.7em 1.4em .6em;border-radius:999px;text-decoration:none;transition:transform .15s,background .15s,opacity .15s;line-height:1}
+.btn:active{transform:scale(.97)}
+.btn-creme{background:var(--creme);color:var(--bordeaux)}
+.btn-creme:hover{background:var(--blanc)}
+.btn-outline{border:2px solid var(--creme);color:var(--creme)}
+.btn-outline:hover{background:rgba(252,238,220,.12)}
+.btn-bdx{background:var(--bordeaux);color:var(--creme)}
+.btn-bdx:hover{background:var(--bordeaux-fonce)}
+.btn-bdx:disabled{opacity:.4}
+.btn-block{width:100%}
+.add{font-family:var(--f-text);font-weight:700;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase;padding:.5em 1em;border-radius:999px;background:var(--bordeaux);color:var(--creme);white-space:nowrap}
+.add:hover{background:var(--bordeaux-fonce)}
+.add:disabled{background:transparent;color:rgba(122,26,53,.45);border:1.5px dashed rgba(122,26,53,.35)}
+.on-bdx .add{background:var(--creme);color:var(--bordeaux)}
+.on-bdx .add:hover{background:var(--blanc)}
+
+/* --- Images de repli --- */
+.img-fallback{background:var(--bordeaux);color:var(--creme);display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--f-logo);font-size:2rem;letter-spacing:.05em;padding:1rem;width:100%;height:100%;min-height:120px}
+
+/* --- Header --- */
+header.top{position:fixed;inset:0 0 auto;height:var(--header-h);background:var(--creme);z-index:50;border-bottom:2px solid var(--bordeaux)}
+header.top .wrap{height:100%;display:flex;align-items:center;gap:12px}
+.logo-mini{width:52px;height:52px;overflow:hidden;flex:none;display:block}
+.logo-mini img{width:100%;height:100%;object-fit:cover;transform:scale(1.55)}
+.logo-mini .img-fallback{font-size:1rem;min-height:0;padding:0}
+nav.links{display:flex;gap:14px;margin-left:auto;font-weight:700;text-transform:uppercase;font-size:.82rem;letter-spacing:.06em}
+nav.links a{text-decoration:none;padding:6px 0;border-bottom:2px solid transparent}
+nav.links a:hover{border-color:var(--bordeaux)}
+.cart-btn{position:relative;background:var(--bordeaux);color:var(--creme);border-radius:999px;padding:9px 14px;display:flex;align-items:center;gap:6px;font-weight:700;flex:none}
+.cart-btn svg{width:20px;height:20px}
+.cart-count{background:var(--creme);color:var(--bordeaux);border-radius:999px;min-width:22px;height:22px;display:inline-flex;align-items:center;justify-content:center;font-size:.8rem;padding:0 6px}
+.cart-btn.bump{animation:bump .35s}
+@keyframes bump{50%{transform:scale(1.15)}}
+@media (min-width:700px){nav.links{gap:28px;font-size:.92rem}}
+
+/* --- Bandeau fermé --- */
+.closed-banner{position:fixed;top:var(--header-h);inset-inline:0;z-index:40;background:var(--bordeaux-fonce);color:var(--creme);text-align:center;font-weight:600;font-size:.88rem;padding:7px 12px}
+.closed-banner b{font-family:var(--f-logo);font-size:1.1rem;letter-spacing:.06em;font-weight:400;margin-right:.3em}
+body.is-closed main{padding-top:34px}
+
+/* --- Hero --- */
+main{padding-top:var(--header-h)}
+.hero{background:var(--bordeaux);color:var(--creme);text-align:center;padding:42px 0 0;overflow:hidden}
+.hero .medal{width:min(260px,66vw);aspect-ratio:1;border-radius:50%;background:var(--creme);margin:0 auto 26px;overflow:hidden;box-shadow:0 0 0 6px var(--bordeaux),0 0 0 8px var(--creme)}
+.hero .medal img{width:100%;height:100%;object-fit:cover}
+.hero h1{font-family:var(--f-logo);font-weight:400;font-size:clamp(2.2rem,8.5vw,4.2rem);line-height:.95;letter-spacing:.01em;max-width:14ch;margin:0 auto}
+.hero .tag{font-family:var(--f-script);font-size:clamp(2.2rem,8vw,3.2rem);transform:rotate(-4deg);margin:10px 0 4px;line-height:1.1}
+.hero .sub{font-weight:600;text-transform:uppercase;letter-spacing:.14em;font-size:.85rem;opacity:.9}
+.hero .ctas{display:flex;flex-direction:column;gap:12px;align-items:center;margin:28px auto 40px;max-width:360px}
+.hero .ctas .btn{width:100%}
+@media (min-width:700px){.hero .ctas{flex-direction:row;max-width:none;justify-content:center}.hero .ctas .btn{width:auto}}
+
+/* --- Titres type carte papier --- */
+.title-wrap{position:relative;display:block;text-align:center;margin:0 auto 46px;--bg:var(--creme)}
+.big-title{font-family:var(--f-logo);font-weight:400;font-size:clamp(4.4rem,19vw,8.5rem);line-height:.82;letter-spacing:.01em}
+.script{font-family:var(--f-script);font-weight:400;font-size:clamp(2.8rem,11vw,5rem);line-height:1;position:absolute;left:50%;bottom:-.42em;transform:translateX(-22%) rotate(-9deg);white-space:nowrap;
+  text-shadow:0 0 4px var(--bg),0 0 4px var(--bg),0 0 6px var(--bg),2px 2px 0 var(--bg),-2px -2px 0 var(--bg),2px -2px 0 var(--bg),-2px 2px 0 var(--bg)}
+.on-bdx .title-wrap{--bg:var(--bordeaux)}
+.club{font-family:var(--f-club);font-weight:400;font-size:clamp(1.05rem,4.6vw,1.45rem);letter-spacing:.02em;margin:34px 0 6px;display:flex;align-items:center;gap:12px}
+.club::after{content:"";flex:1;height:3px;background:currentColor;opacity:.9}
+.club small{font-family:var(--f-text);font-size:.72rem;font-weight:600;letter-spacing:.06em;font-style:italic;opacity:.75}
+
+/* --- Burgers mis en avant --- */
+.burgers{background:var(--bordeaux);color:var(--creme);padding:56px 0 0}
+.burgers .lead{text-align:center;font-style:italic;max-width:520px;margin:-6px auto 30px;opacity:.9}
+.bgrid{display:grid;gap:18px;grid-template-columns:1fr;padding-bottom:48px}
+@media (min-width:600px){.bgrid{grid-template-columns:1fr 1fr}}
+@media (min-width:1000px){.bgrid{grid-template-columns:repeat(4,1fr)}}
+.bcard{background:var(--bordeaux-fonce);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;border:1.5px solid rgba(252,238,220,.18)}
+.ph{position:relative;aspect-ratio:9/10;overflow:hidden;background:var(--bordeaux-fonce)}
+.ph img{width:100%;height:100%;object-fit:cover}
+/* Visuel Instagram 2×2 : on n'affiche que le quart haut-gauche (le burger) */
+.ph img.quad{position:absolute;width:195%;height:auto;max-width:none;left:-3.5%;top:-2%;object-fit:initial}
+.bcard .body{padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.bcard h3{font-family:var(--f-logo);font-weight:400;font-size:2.1rem;letter-spacing:.06em;line-height:1}
+.bcard p{font-style:italic;font-size:.95rem;opacity:.88;flex:1}
+.bcard .row{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.bcard .price{font-weight:800;font-size:1.25rem}
+
+/* --- Menu --- */
+.menu{padding:56px 0 0}
+.tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 auto 34px;position:sticky;top:calc(var(--header-h) + 8px);z-index:20}
+body.is-closed .tabs{top:calc(var(--header-h) + 42px)}
+.tab{font-family:var(--f-logo);font-size:1.3rem;letter-spacing:.06em;padding:.45em 1em .35em;border-radius:999px;border:2px solid var(--bordeaux);background:var(--creme);color:var(--bordeaux);line-height:1}
+.tab[aria-selected=true]{background:var(--bordeaux);color:var(--creme)}
+.panel{display:none;max-width:760px;margin:0 auto;padding:38px 20px 30px;border-radius:22px 22px 0 0}
+.panel.active{display:block}
+.panel.on-bdx{background:var(--bordeaux);color:var(--creme)}
+.panel-wrap{max-width:800px;margin:0 auto}
+.panel-wrap .damier{border-radius:0 0 4px 4px}
+.note{text-align:center;font-style:italic;font-weight:500;margin:-14px 0 8px;font-size:.95rem}
+.note.warn{display:inline-block}
+.items{list-style:none}
+.item{display:grid;grid-template-columns:1fr auto;gap:2px 14px;padding:13px 0;border-bottom:1px dashed rgba(122,26,53,.3);align-items:center}
+.on-bdx .item{border-color:rgba(252,238,220,.28)}
+.item-name{font-weight:800;text-transform:uppercase;letter-spacing:.04em;font-size:1.02rem}
+.item-price{font-weight:800;text-align:right;white-space:nowrap;font-size:1.02rem}
+.item-desc{font-style:italic;font-size:.93rem;opacity:.85}
+.item-act{text-align:right;align-self:end}
+.item-flag{display:block;font-style:normal;font-weight:700;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;opacity:.8;margin-top:3px}
+.opt-hint{font-style:normal;font-size:.75rem;font-weight:600;opacity:.65}
+
+/* --- Infos --- */
+.infos{padding:64px 0 56px}
+.igrid{display:grid;gap:22px}
+@media (min-width:860px){.igrid{grid-template-columns:1.05fr 1fr;align-items:start}}
+.devanture{border-radius:18px;overflow:hidden;border:3px solid var(--bordeaux);aspect-ratio:1;background:var(--bordeaux)}
+.devanture img{width:100%;height:100%;object-fit:cover}
+.card{background:var(--blanc);border:2px solid var(--bordeaux);border-radius:18px;padding:22px}
+.card h3{font-family:var(--f-club);font-weight:400;font-size:1.05rem;margin-bottom:10px}
+.card + .card{margin-top:18px}
+.hours{width:100%;border-collapse:collapse}
+.hours td{padding:7px 0;border-bottom:1px dashed rgba(122,26,53,.3)}
+.hours td:last-child{text-align:right;font-weight:700}
+.hours tr.today td{font-weight:800}
+.hours tr.today td:first-child::after{content:" · aujourd'hui";font-weight:500;font-style:italic;font-size:.85em}
+.open-pill{display:inline-block;font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;padding:3px 10px;border-radius:999px;margin-left:8px;vertical-align:middle}
+.open-pill.open{background:#2F7D3B;color:#fff}.open-pill.shut{background:var(--bordeaux);color:var(--creme)}
+.map{margin-top:18px;border:2px dashed var(--bordeaux);border-radius:18px;min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center;padding:20px;background:repeating-linear-gradient(45deg,var(--creme) 0 14px,var(--creme-fonce) 14px 28px)}
+.map b{font-family:var(--f-logo);font-size:1.7rem;font-weight:400;letter-spacing:.05em}
+.insta{display:inline-flex;align-items:center;gap:8px;font-weight:700;text-decoration:none;border-bottom:2px solid}
+
+/* --- Footer --- */
+footer{background:var(--bordeaux);color:var(--creme);text-align:center}
+footer .in{padding:34px 18px 28px}
+footer .flogo{font-family:var(--f-logo);font-size:3.4rem;line-height:.9;position:relative;display:inline-block}
+footer .flogo span{font-family:var(--f-script);font-size:2.2rem;position:absolute;left:55%;bottom:-.45em;transform:rotate(-8deg);white-space:nowrap;text-shadow:0 0 4px var(--bordeaux),0 0 4px var(--bordeaux)}
+footer p{margin-top:22px;font-size:.9rem;opacity:.9}
+.team-link{display:inline-block;margin-top:16px;font-size:.78rem;opacity:.55;text-decoration:underline;color:var(--creme)}
+.team-link:hover{opacity:1}
+
+/* --- Tiroir panier --- */
+.overlay{position:fixed;inset:0;background:rgba(40,8,18,.5);z-index:80;opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100%);background:var(--creme);z-index:90;transform:translateX(100%);transition:transform .3s ease;display:flex;flex-direction:column}
+.drawer.open{transform:none}
+.drawer-head{background:var(--bordeaux);color:var(--creme);padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+.drawer-head h2{font-family:var(--f-logo);font-weight:400;font-size:2rem;letter-spacing:.05em;line-height:1}
+.x{font-size:1.9rem;line-height:1;width:42px;height:42px;border-radius:50%}
+.x:hover{background:rgba(252,238,220,.15)}
+.drawer-body{flex:1;overflow:auto;padding:16px 18px}
+.drawer-foot{padding:14px 18px calc(14px + env(safe-area-inset-bottom));border-top:2px solid var(--bordeaux);background:var(--creme-fonce)}
+.total-row{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px;font-weight:800;font-size:1.15rem}
+.total-row span:last-child{font-size:1.5rem}
+.line{display:grid;grid-template-columns:1fr auto;gap:4px 10px;padding:12px 0;border-bottom:1px dashed rgba(122,26,53,.3)}
+.line-name{font-weight:800;text-transform:uppercase;letter-spacing:.03em}
+.line-opts{font-style:italic;font-size:.88rem;opacity:.8;grid-column:1/-1;margin-top:-4px}
+.line-price{font-weight:800;text-align:right}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:34px;height:34px;border-radius:50%;border:2px solid var(--bordeaux);font-weight:800;font-size:1.1rem;line-height:1}
+.qty button:hover{background:var(--bordeaux);color:var(--creme)}
+.qty span{min-width:22px;text-align:center;font-weight:800}
+.del{font-size:.8rem;text-decoration:underline;opacity:.7;justify-self:end}
+.empty{text-align:center;padding:40px 10px}
+.empty .big{font-family:var(--f-script);font-size:3rem;line-height:1}
+.mode-pill{display:inline-block;background:var(--bordeaux);color:var(--creme);font-weight:800;font-size:.72rem;letter-spacing:.08em;padding:4px 10px;border-radius:999px;text-transform:uppercase}
+form .f{margin-bottom:14px}
+form label{display:block;font-weight:700;font-size:.85rem;text-transform:uppercase;letter-spacing:.05em;margin-bottom:5px}
+form input,form select,form textarea{width:100%;font:inherit;color:var(--bordeaux);background:var(--blanc);border:2px solid var(--bordeaux);border-radius:12px;padding:11px 12px;font-size:16px}
+form textarea{min-height:70px;resize:vertical}
+form input:focus,form select:focus,form textarea:focus{outline:3px solid rgba(122,26,53,.25)}
+.err{color:#B42318;font-size:.82rem;font-weight:600;margin-top:4px;display:none}
+.f.invalid .err{display:block}.f.invalid input{border-color:#B42318}
+.alert{background:var(--bordeaux);color:var(--creme);border-radius:12px;padding:10px 12px;font-size:.9rem;font-weight:600;margin-bottom:14px}
+.recap{background:var(--blanc);border:2px solid var(--bordeaux);border-radius:14px;padding:14px;margin:14px 0;font-size:.95rem}
+.recap li{list-style:none;display:flex;justify-content:space-between;gap:10px;padding:4px 0}
+.recap li em{display:block;font-size:.85em;opacity:.8}
+.confirm-num{font-family:var(--f-logo);font-size:4.6rem;line-height:.9;text-align:center}
+.confirm-hi{font-family:var(--f-script);font-size:2.6rem;text-align:center;line-height:1}
+.back{font-size:.9rem;text-decoration:underline;margin-bottom:12px;display:inline-block}
+
+/* --- Modales --- */
+.modal{position:fixed;inset:0;z-index:100;display:none;align-items:flex-end;justify-content:center;background:rgba(40,8,18,.55)}
+.modal.show{display:flex}
+.modal-box{background:var(--creme);width:min(480px,100%);max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:20px 20px calc(18px + env(safe-area-inset-bottom));animation:up .25s ease}
+@media (min-width:600px){.modal{align-items:center}.modal-box{border-radius:22px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.modal-box h3{font-family:var(--f-logo);font-weight:400;font-size:2.3rem;line-height:1;letter-spacing:.04em}
+.modal-box .mdesc{font-style:italic;opacity:.85;margin:4px 0 6px}
+.og{margin-top:16px}
+.og-title{font-family:var(--f-club);font-size:.85rem;margin-bottom:6px}
+.og-title small{font-family:var(--f-text);font-weight:600;font-style:italic;font-size:.8rem;opacity:.7;margin-left:4px}
+.choice{display:flex;align-items:center;gap:10px;padding:10px 12px;border:2px solid rgba(122,26,53,.25);border-radius:12px;margin-bottom:6px;cursor:pointer;font-weight:600}
+.choice:has(input:checked){border-color:var(--bordeaux);background:var(--blanc)}
+.choice input{accent-color:var(--bordeaux);width:18px;height:18px}
+.choice .p{margin-left:auto;font-weight:700;font-size:.9rem}
+.modal-foot{display:flex;gap:10px;align-items:center;margin-top:18px}
+#optBox .modal-foot{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom));background:var(--creme);padding:12px 0 6px;border-top:2px solid var(--bordeaux)}
+.pin-box{text-align:center}
+.pin-input{font-family:var(--f-logo);font-size:2.6rem;letter-spacing:.5em;text-align:center;width:220px;padding:10px 0 6px .5em;border:3px solid var(--bordeaux);border-radius:14px;background:var(--blanc);color:var(--bordeaux);margin:16px auto 8px;display:block}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
+
+.toast{position:fixed;left:50%;bottom:110px;transform:translate(-50%,30px);background:var(--bordeaux);color:var(--creme);padding:10px 18px;border-radius:999px;font-weight:700;z-index:120;opacity:0;transition:.25s;pointer-events:none;box-shadow:0 6px 20px rgba(0,0,0,.2)}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* ============ ÉCRAN CUISINE ============ */
+#kitchen{display:none;min-height:100vh;background:var(--creme)}
+body.kitchen-mode > :not(#kitchen):not(.toast){display:none !important}
+body.kitchen-mode #kitchen{display:block}
+.k-head{background:var(--bordeaux);color:var(--creme);padding:14px 20px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;position:sticky;top:0;z-index:5}
+.k-brand{font-family:var(--f-logo);font-size:2.4rem;line-height:1;letter-spacing:.03em}
+.k-brand span{font-family:var(--f-script);font-size:1.9rem;margin-left:6px}
+.k-stats{display:flex;gap:12px;flex-wrap:wrap}
+.k-stat{background:var(--bordeaux-fonce);border-radius:14px;padding:8px 16px;text-align:center}
+.k-stat b{display:block;font-family:var(--f-logo);font-size:2rem;font-weight:400;line-height:1}
+.k-stat small{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
+.k-actions{margin-left:auto;display:flex;gap:10px;flex-wrap:wrap}
+.k-btn{background:var(--creme);color:var(--bordeaux);font-weight:800;padding:12px 18px;border-radius:12px;font-size:1rem}
+.k-btn.ghost{background:transparent;color:var(--creme);border:2px solid var(--creme)}
+.k-filters{display:flex;gap:10px;flex-wrap:wrap;padding:16px 20px 0}
+.k-filter{font-weight:800;font-size:1.05rem;padding:12px 18px;border-radius:12px;border:2px solid var(--bordeaux);background:var(--blanc)}
+.k-filter[aria-pressed=true]{background:var(--bordeaux);color:var(--creme)}
+.k-filter i{font-style:normal;opacity:.7;margin-left:4px}
+.k-grid{display:grid;gap:16px;padding:16px 20px 40px;grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
+.k-card{background:var(--blanc);border:3px solid var(--st);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.k-card.st-done{opacity:.6}
+.k-top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--st);color:#fff}
+.k-num{font-family:var(--f-logo);font-size:2.6rem;line-height:.9}
+.k-time{text-align:right;font-weight:800;font-size:1.6rem;line-height:1}
+.k-time small{display:block;font-size:.72rem;letter-spacing:.06em;text-transform:uppercase;opacity:.9;font-weight:700}
+.k-body{padding:12px 16px;flex:1;font-size:1.05rem}
+.k-who{display:flex;justify-content:space-between;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.k-who b{font-size:1.25rem}
+.k-who a{font-weight:700}
+.k-items{list-style:none;border-top:1px dashed rgba(122,26,53,.3);padding-top:8px}
+.k-items li{padding:4px 0;font-weight:700}
+.k-items li em{display:block;font-weight:500;font-size:.92rem;opacity:.8;padding-left:30px}
+.k-items .q{display:inline-block;min-width:30px}
+.k-comment{background:#FFF3BF;color:#5C3D00;border-radius:10px;padding:8px 10px;margin-top:10px;font-weight:600}
+.k-total{display:flex;justify-content:space-between;font-weight:800;font-size:1.15rem;margin-top:10px}
+.k-status{margin:0 16px 16px;padding:16px;border-radius:14px;font-weight:800;font-size:1.2rem;color:#fff;background:var(--st);text-transform:uppercase;letter-spacing:.04em}
+.k-status small{display:block;font-size:.75rem;opacity:.9;font-weight:600;text-transform:none;letter-spacing:0}
+.k-empty{grid-column:1/-1;text-align:center;padding:60px 10px;font-size:1.2rem;font-style:italic}
+.st-new{--st:#D9480F}.st-prep{--st:#C98A00}.st-ready{--st:#2F7D3B}.st-done{--st:#6C757D}
+.flash{animation:flash 1s 2}
+@keyframes flash{50%{background:#FFD8A8}}
+.k-card.is-new{animation:pop .6s 3}
+@keyframes pop{50%{box-shadow:0 0 0 8px rgba(217,72,15,.35)}}
+</style>
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header class="top">
+  <div class="wrap">
+    <a href="#top" class="logo-mini" aria-label="BUN'S Club 84' — accueil"><img src="assets/logo.png" alt="BUN'S Club 84'" data-name="BUN'S" onerror="imgFail(this)"></a>
+    <nav class="links">
+      <a href="#menu">Menu</a>
+      <a href="#infos">Infos</a>
+      <a href="#menu" data-open-cart>Commander</a>
+    </nav>
+    <button class="cart-btn" id="cartBtn" aria-label="Ouvrir le panier">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
+      <span class="cart-count" id="cartCount">0</span>
+    </button>
+  </div>
+</header>
+<div class="closed-banner" id="closedBanner" hidden></div>
+
+<main id="top">
+  <!-- ============ HERO ============ -->
+  <section class="hero">
+    <div class="wrap">
+      <div class="medal"><img src="assets/logo.png" alt="Logo BUN'S Club 84'" data-name="BUN'S Club 84'" onerror="imgFail(this)"></div>
+      <h1>Une nouvelle adresse gourmande débarque au cœur d'Annecy !</h1>
+      <div class="tag">Brunch &amp; Burger</div>
+      <div class="sub">Sur place ou à emporter · Salé &amp; sucré toute la journée</div>
+      <div class="ctas">
+        <a href="#menu" class="btn btn-creme">Commander à emporter</a>
+        <a href="#" class="btn btn-outline" id="smileEat" target="_blank" rel="noopener">Se faire livrer avec Smile Eat</a>
+      </div>
+    </div>
+    <div class="damier"></div>
+  </section>
+
+  <!-- ============ BURGERS EN AVANT ============ -->
+  <section class="burgers on-bdx" id="burgers">
+    <div class="wrap">
+      <div class="title-wrap"><h2 class="big-title">LES BUN'S</h2><span class="script">Club 84'</span></div>
+      <p class="lead">Nos 4 burgers signature, faits maison, à emporter.</p>
+      <div class="bgrid" id="featured"></div>
+    </div>
+    <div class="damier"></div>
+  </section>
+
+  <!-- ============ MENU ============ -->
+  <section class="menu" id="menu">
+    <div class="wrap">
+      <div class="tabs" role="tablist" id="tabs"></div>
+      <div class="panel-wrap" id="panels"></div>
+    </div>
+  </section>
+
+  <!-- ============ INFOS ============ -->
+  <section class="infos" id="infos">
+    <div class="wrap">
+      <div class="title-wrap"><h2 class="big-title">INFOS</h2><span class="script">On vous attend</span></div>
+      <div class="igrid">
+        <div class="devanture"><img src="assets/devanture.png" alt="Illustration de la devanture BUN'S Club 84'" data-name="BUN'S Club 84' · Annecy" loading="lazy" onerror="imgFail(this)"></div>
+        <div>
+          <div class="card">
+            <h3>ADRESSE</h3>
+            <p style="font-size:1.15rem;font-weight:700">21 rue Président Favre<br>74000 Annecy</p>
+            <p style="font-style:italic;margin-top:6px">Brunch &amp; Burger · sur place ou à emporter</p>
+          </div>
+          <div class="card">
+            <h3>HORAIRES <span class="open-pill" id="openPill"></span></h3>
+            <table class="hours" id="hoursTable"></table>
+          </div>
+          <div class="card">
+            <h3>INSTAGRAM</h3>
+            <a class="insta" href="https://www.instagram.com/bunsclub84/" target="_blank" rel="noopener">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg>
+              @bunsclub84
+            </a>
+          </div>
+        </div>
+      </div>
+      <div class="map"><b>Carte Google Maps ici</b><span style="font-style:italic">21 rue Président Favre, Annecy</span></div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="damier"></div>
+  <div class="in">
+    <div class="flogo">BUN'S<span>Club 84'</span></div>
+    <p>21 rue Président Favre, Annecy · Lun–Jeu 9h30–20h30 · Ven–Sam 9h30–21h · Dim fermé<br>
+      <a href="https://www.instagram.com/bunsclub84/" target="_blank" rel="noopener">Instagram @bunsclub84</a></p>
+    <a href="#" class="team-link" id="teamLink">Espace équipe 🔒</a>
+  </div>
+</footer>
+
+<!-- ============ PANIER (tiroir) ============ -->
+<div class="overlay" id="overlay"></div>
+<aside class="drawer" id="drawer" aria-label="Panier" aria-hidden="true">
+  <div class="drawer-head"><h2 id="drawerTitle">Mon panier</h2><button class="x" id="closeDrawer" aria-label="Fermer">×</button></div>
+  <div class="drawer-body" id="drawerBody"></div>
+  <div class="drawer-foot" id="drawerFoot"></div>
+</aside>
+
+<!-- ============ MODALE OPTIONS ============ -->
+<div class="modal" id="optModal" role="dialog" aria-modal="true"><div class="modal-box" id="optBox"></div></div>
+
+<!-- ============ MODALE PIN ============ -->
+<div class="modal" id="pinModal" role="dialog" aria-modal="true">
+  <div class="modal-box pin-box">
+    <h3>Espace équipe 🔒</h3>
+    <p class="mdesc">Code d'accès cuisine</p>
+    <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code PIN">
+    <p class="err" id="pinErr" style="display:none">Code incorrect</p>
+    <div class="modal-foot"><button class="btn btn-outline" style="color:var(--bordeaux);border-color:var(--bordeaux);flex:1" id="pinCancel">Annuler</button><button class="btn btn-bdx" style="flex:1" id="pinOk">Entrer</button></div>
+  </div>
+</div>
+
+<!-- ============ ÉCRAN CUISINE ============ -->
+<div id="kitchen">
+  <div class="k-head">
+    <div class="k-brand">BUN'S<span>Cuisine</span></div>
+    <div class="k-stats">
+      <div class="k-stat"><b id="kCount">0</b><small>Commandes du jour</small></div>
+      <div class="k-stat"><b id="kCA">0,00 €</b><small>CA du jour</small></div>
+      <div class="k-stat"><b id="kClock">--:--</b><small>Heure</small></div>
+    </div>
+    <div class="k-actions">
+      <button class="k-btn ghost" id="kClear">Vider les commandes de démo</button>
+      <button class="k-btn" id="kLogout">Déconnexion</button>
+    </div>
+  </div>
+  <div class="k-filters" id="kFilters"></div>
+  <div class="k-grid" id="kGrid"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =====================================================================
+   CONFIGURATION — tout ce qui se modifie est ici
+   ===================================================================== */
+const SMILE_EAT_URL = "#"; // TODO lien à venir (page Smile Eat du restaurant)
+const TEAM_PIN = "8484";   // code de l'espace équipe (démo)
+const ADDRESS = "21 rue Président Favre, Annecy";
+
+// Horaires : 0 = dimanche … 6 = samedi. null = fermé.
+const HOURS = {
+  0: null,
+  1: ["09:30", "20:30"], 2: ["09:30", "20:30"], 3: ["09:30", "20:30"], 4: ["09:30", "20:30"],
+  5: ["09:30", "21:00"], 6: ["09:30", "21:00"],
+};
+const MORNING_END = "11:30"; // HORAIRE À CONFIRMER (carte : « servi de 8h00 à 11h30 », mais ouverture à 9h30)
+const MIN_DELAY_MIN = 20;    // retrait au plus tôt 20 min après maintenant
+const SLOT_MIN = 15;         // créneaux de 15 min
+
+// Options réutilisables
+const OPT_LAIT  = { label: "Lait végétal", type: "one", items: [{ n: "Coco", p: 0.5 }, { n: "Avoine", p: 0.5 }] };
+const OPT_SIROP = { label: "Sirop", type: "one", items: ["Cerise","Fraise","Framboise","Citron","Lime","Mangue","Vanille","Caramel"].map(n => ({ n, p: 0.2 })) };
+const OPT_GLACE = { label: "Supplément", type: "many", items: [{ n: "Glace vanille", p: 1.5 }] };
+
+/* Le MENU : un objet par produit.
+   cat     : burgers | morning | desserts | boissons
+   group   : sous-catégorie (titre « … CLUB » sur la carte)
+   price   : en euros
+   options : groupes d'options (type "one" = un seul choix, "many" = plusieurs ; required = obligatoire ; p = supplément)
+   img     : image (facultatif). quad:true = visuel Instagram 2×2, on n'affiche que le quart haut-gauche. */
+const MENU = [
+  // ---------- BURGERS ----------
+  { id: "mountain-bun", cat: "burgers", name: "Mountain Bun", price: 12.90, /* PRIX À CONFIRMER */ img: "assets/mountain-bun.png", quad: true,
+    desc: "Steak, raclette de la Fromagerie Pierre Gay, bacon fumé au bois de hêtre, oignons caramélisés, pickles, sauce maison" },
+  { id: "fish-and-bun", cat: "burgers", name: "Fish & Bun", price: 12.90, /* PRIX À CONFIRMER */ img: "assets/fish-and-bun.png", quad: true,
+    desc: "Filet de colin frit, sauce tartare, pickles de cornichons, salade" },
+  { id: "bun-mi", cat: "burgers", name: "Bun Mi'", price: 12.90, /* PRIX À CONFIRMER */ img: "assets/bun-mi.png", quad: true,
+    desc: "Poulet frit, carottes marinées maison, feuilles de coriandre, concombre, sauce maison" },
+  { id: "reggae-bun", cat: "burgers", name: "Reggae Bun", price: 12.90, /* PRIX À CONFIRMER */ img: "assets/reggae-bun.png", quad: true,
+    desc: "Poulet frit, cheddar chili, jalapeños rouges, oignons rouges, salade" },
+
+  // ---------- MORNING' ----------
+  { id: "choco-bun", cat: "morning", group: "SWEET'", name: "Choco Bun", price: 7.90, desc: "Bun toast, pâte à tartiner choco-noisette, noisettes concassées", options: [OPT_GLACE] },
+  { id: "crunchy-bun", cat: "morning", group: "SWEET'", name: "Crunchy Bun", price: 7.90, desc: "Bun toast, pâte de spéculos, croquant spéculos", options: [OPT_GLACE] },
+  { id: "porridge", cat: "morning", group: "SWEET'", name: "Porridge", price: 7.90, desc: "Flocons d'avoine, fruit du moment, sirop d'érable" },
+  { id: "sweet-pancakes", cat: "morning", group: "SWEET'", name: "Sweet Pancakes", price: 8.90, desc: "Pancakes, crème de mascarpone, topping au choix",
+    options: [{ label: "Topping", type: "one", required: true, items: [{ n: "Choco-noisette" }, { n: "Sirop d'érable" }, { n: "Confiture de myrtille" }] }] },
+  { id: "granola", cat: "morning", group: "SWEET'", name: "Granola", price: 8.90, desc: "Fromage blanc, granola du moment, graines de chia, miel, fruit frais" },
+  { id: "la-french", cat: "morning", group: "SWEET'", name: "La French", price: 8.90, desc: "Brioche façon pain perdu" },
+  { id: "lazy-bun", cat: "morning", group: "SALTY", name: "Lazy Bun", price: 8.90, desc: "English muffin, cream cheese, cheddar, œufs brouillés + salade",
+    options: [{ label: "Supplément", type: "many", items: [{ n: "Bacon", p: 1 }] }] },
+  { id: "monsieur-bun", cat: "morning", group: "SALTY", name: "Monsieur Bun", price: 7.90, desc: "Bun toasté, double emmental (Fromagerie Pierre Gay), jambon blanc supérieur, sauce Mornay" },
+  { id: "breakfast-club", cat: "morning", group: "SALTY", name: "Breakfast Club", price: 12.90, desc: "Pancakes, bacon grillé fumé au bois de hêtre, œuf au plat, crème de mascarpone, noix de pécan, sirop d'érable" },
+  { id: "pastry-club", cat: "morning", group: "SALTY", name: "Pastry Club", price: 13.90, desc: "Bun feuilleté, cottage cheese, avocat, truite fumée, œuf au plat + salade" },
+  { id: "oeufs-brouilles", cat: "morning", group: "SALTY", name: "Œufs brouillés", price: 5.90, desc: "Toast grillé et noisette de beurre" },
+
+  // ---------- DESSERTS ----------
+  { id: "sundae-choco", cat: "desserts", group: "ICE CREAM CLUB", name: "Sundae choco", price: 5.90, desc: "Crème glacée, coulis chocolat, cacahuètes" },
+  { id: "sundae-caramel", cat: "desserts", group: "ICE CREAM CLUB", name: "Sundae caramel", price: 5.90, desc: "Crème glacée, coulis caramel beurre salé, chouchous" },
+  { id: "creme-carte", cat: "desserts", group: "ICE CREAM CLUB", name: "Crème de la crème à la carte", price: 5.90, desc: "Crème glacée, 1 topping + 1 coulis au choix",
+    options: [
+      { label: "Topping", type: "one", required: true, items: ["M&M's","Spéculos","Daim","Chouchou","Cacahuète","Marshmallow"].map(n => ({ n })) },
+      { label: "Coulis", type: "one", required: true, items: ["Chocolat","Caramel beurre salé","Fraises"].map(n => ({ n })) },
+    ] },
+  { id: "white-club", cat: "desserts", group: "SHAKE CLUB", name: "The White Club", price: 6.50, desc: "Glace vanille, lait entier, crème fouettée" },
+  { id: "peanut-club", cat: "desserts", group: "SHAKE CLUB", name: "Peanut Club", price: 6.50, desc: "Glace vanille, beurre de cacahuète, lait entier, crème fouettée" },
+  { id: "mango-club", cat: "desserts", group: "SHAKE CLUB", name: "Mango Club", price: 6.50, desc: "Glace mangue, glace vanille, lait entier, crème fouettée" },
+  { id: "chocolate-club", cat: "desserts", group: "SHAKE CLUB", name: "Chocolate Club", price: 6.50, desc: "Glace chocolat, lait entier, crème fouettée" },
+  { id: "cookie", cat: "desserts", group: "& MORE…", name: "Cookie du moment", price: 3.70, desc: "" },
+  { id: "cake", cat: "desserts", group: "& MORE…", name: "Cake du moment", price: 3.70, desc: "" },
+
+  // ---------- BOISSONS ----------
+  { id: "espresso", cat: "boissons", group: "CLASSIQUE", name: "Espresso", price: 2.00, desc: "" },
+  { id: "double-espresso", cat: "boissons", group: "CLASSIQUE", name: "Double Espresso", price: 3.20, desc: "" },
+  { id: "allonge", cat: "boissons", group: "CLASSIQUE", name: "Allongé", price: 2.50, desc: "" },
+  { id: "latte", cat: "boissons", group: "CLASSIQUE", name: "Latte", price: 4.50, desc: "", options: [OPT_LAIT] },
+  { id: "cappuccino", cat: "boissons", group: "CLASSIQUE", name: "Cappuccino", price: 4.20, desc: "" },
+  { id: "chocolat-chaud", cat: "boissons", group: "CLASSIQUE", name: "Chocolat chaud", price: 3.90, desc: "" },
+  { id: "the", cat: "boissons", group: "CLASSIQUE", name: "Thé", price: 4.20, desc: "" },
+  { id: "spanish-latte", cat: "boissons", group: "HOT LATTE CLUB", name: "Spanish Latte", price: 3.60, desc: "Espresso, lait concentré sucré, lait", options: [OPT_LAIT] },
+  { id: "matcha-latte", cat: "boissons", group: "HOT LATTE CLUB", name: "Matcha Latte", price: 5.50, desc: "", options: [OPT_LAIT] },
+  { id: "pink-matcha", cat: "boissons", group: "HOT LATTE CLUB", name: "Pink Matcha Latte", price: 5.80, desc: "Fruits rouges, betterave, lait", options: [OPT_LAIT] },
+  { id: "golden-latte", cat: "boissons", group: "HOT LATTE CLUB", name: "Golden Latte", price: 5.80, desc: "Curcuma, gingembre, poivre noir, lait", options: [OPT_LAIT] },
+  { id: "chai-latte", cat: "boissons", group: "HOT LATTE CLUB", name: "Chai Latte", price: 5.80, desc: "Thé noir, gingembre, cannelle, girofle, cardamome, miel, lait", options: [OPT_LAIT] },
+  { id: "iced-coffee", cat: "boissons", group: "ICED LATTE CLUB", name: "Iced Coffee", price: 3.60, desc: "" },
+  { id: "iced-matcha", cat: "boissons", group: "ICED LATTE CLUB", name: "Iced Matcha Latte", price: 6.20, desc: "", options: [OPT_LAIT] },
+  { id: "matcha-coco", cat: "boissons", group: "ICED LATTE CLUB", name: "Matcha Latte Coco", price: 6.70, desc: "", options: [OPT_LAIT] },
+  { id: "matcha-mangue", cat: "boissons", group: "ICED LATTE CLUB", name: "Matcha Latte Mangue-Passion", price: 6.80, desc: "", options: [OPT_LAIT] },
+  { id: "coco-americano", cat: "boissons", group: "COCO WATER CLUB", name: "Coconut Water Americano", price: 6.30, desc: "" },
+  { id: "coco-matcha", cat: "boissons", group: "COCO WATER CLUB", name: "Coconut Water Matcha Cream", price: 6.70, desc: "" },
+  { id: "jus", cat: "boissons", group: "FRESH CLUB", name: "Jus d'orange ou Bissap maison", price: 4.00, desc: "Au verre",
+    options: [{ label: "Choix", type: "one", required: true, items: [{ n: "Jus d'orange" }, { n: "Bissap maison" }] }] },
+  { id: "biere", cat: "boissons", group: "FRESH CLUB", name: "Bière Brooklyn Golden IPA", price: 6.00, desc: "" },
+  { id: "softs", cat: "boissons", group: "FRESH CLUB", name: "Softs", price: 3.00, desc: "Coca-Cola, Coca Zéro, Dr Pepper, Sprite, Evian, Fanta Orange, Fanta Citron, Lipton Ice Tea, San Pellegrino",
+    options: [{ label: "Boisson", type: "one", required: true, items: ["Coca-Cola","Coca Zéro","Dr Pepper","Sprite","Evian","Fanta Orange","Fanta Citron","Lipton Ice Tea","San Pellegrino"].map(n => ({ n })) }, OPT_SIROP] },
+];
+
+// Onglets du menu : titre condensé + mot manuscrit en travers
+const CATS = [
+  { id: "burgers",  tab: "Burgers",  title: "BURGERS",  script: "Club 84'", dark: true },
+  { id: "morning",  tab: "Morning'", title: "MORNING'", script: "Sweet & Salty", note: "Servi de 8h00 à 11h30" },
+  { id: "desserts", tab: "Desserts", title: "DESSERTS", script: "Crème de la Crème" },
+  { id: "boissons", tab: "Boissons", title: "BOISSONS", script: "Hot & Cold" },
+];
+
+/* =====================================================================
+   OUTILS
+   ===================================================================== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const eur = n => n.toFixed(2).replace(".", ",") + " €";
+const pad = n => String(n).padStart(2, "0");
+const hhmm = d => d.getHours() + "h" + pad(d.getMinutes());
+const toMin = s => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+const atMin = (day, min) => { const d = new Date(day); d.setHours(0, min, 0, 0); return d; };
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+const DAYS = ["dimanche", "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi"];
+const byId = id => MENU.find(p => p.id === id);
+const load = (k, def) => { try { return JSON.parse(localStorage.getItem(k)) ?? def; } catch { return def; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const K = { cart: "buns_cart", orders: "buns_orders", seq: "buns_seq", seeded: "buns_seeded" };
+
+function toast(msg) {
+  const t = $("#toast"); t.textContent = msg; t.classList.add("show");
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 1800);
+}
+
+/* =====================================================================
+   HORAIRES & CRÉNEAUX
+   ===================================================================== */
+function isOpenNow(now = new Date()) {
+  const h = HOURS[now.getDay()]; if (!h) return false;
+  const m = now.getHours() * 60 + now.getMinutes();
+  return m >= toMin(h[0]) && m < toMin(h[1]);
+}
+// Renvoie le premier jour (aujourd'hui inclus) qui a des créneaux disponibles
+function getSlots(now = new Date()) {
+  for (let d = 0; d < 8; d++) {
+    const day = new Date(now); day.setDate(now.getDate() + d); day.setHours(0, 0, 0, 0);
+    const h = HOURS[day.getDay()]; if (!h) continue;
+    let start = toMin(h[0]); const end = toMin(h[1]);
+    if (d === 0) start = Math.max(start, now.getHours() * 60 + now.getMinutes() + MIN_DELAY_MIN);
+    start = Math.ceil(start / SLOT_MIN) * SLOT_MIN;
+    const slots = [];
+    for (let m = start; m < end; m += SLOT_MIN) slots.push(atMin(day, m));
+    if (slots.length) return { day, slots, today: d === 0 };
+  }
+  return { day: null, slots: [], today: false };
+}
+const isMorningSlot = d => d.getHours() * 60 + d.getMinutes() < toMin(MORNING_END);
+function dayLabel(day) {
+  const now = new Date(); const tm = new Date(now); tm.setDate(now.getDate() + 1);
+  if (sameDay(day, now)) return "aujourd'hui";
+  if (sameDay(day, tm)) return "demain";
+  return DAYS[day.getDay()] + " " + day.getDate();
+}
+// Les produits Morning' ne sont commandables que si le 1er créneau est avant 11h30
+const morningAvailable = () => { const s = getSlots().slots; return s.length > 0 && isMorningSlot(s[0]); };
+
+function renderOpenState() {
+  const open = isOpenNow();
+  const b = $("#closedBanner");
+  document.body.classList.toggle("is-closed", !open);
+  if (!open) {
+    const { day, slots } = getSlots();
+    b.innerHTML = slots.length ? `<b>FERMÉ</b> Commande pour le prochain créneau : ${dayLabel(day)} à ${hhmm(slots[0])}` : "<b>FERMÉ</b>";
+  }
+  b.hidden = open;
+  const pill = $("#openPill");
+  pill.textContent = open ? "Ouvert" : "Fermé";
+  pill.className = "open-pill " + (open ? "open" : "shut");
+  const rows = [[1, "Lundi"], [2, "Mardi"], [3, "Mercredi"], [4, "Jeudi"], [5, "Vendredi"], [6, "Samedi"], [0, "Dimanche"]];
+  const today = new Date().getDay();
+  $("#hoursTable").innerHTML = rows.map(([i, n]) => {
+    const h = HOURS[i];
+    return `<tr class="${i === today ? "today" : ""}"><td>${n}</td><td>${h ? h[0].replace(":", "h") + " – " + h[1].replace(":", "h") : "Fermé"}</td></tr>`;
+  }).join("");
+}
+
+/* =====================================================================
+   RENDU DU SITE
+   ===================================================================== */
+function imgTag(p, cls = "") {
+  return `<img src="${p.img}" alt="${esc(p.name)}" data-name="${esc(p.name)}" class="${p.quad ? "quad" : ""} ${cls}" loading="lazy" onerror="imgFail(this)">`;
+}
+function addBtn(p) {
+  const blocked = p.cat === "morning" && !morningAvailable();
+  return blocked
+    ? `<button class="add" disabled>+ Ajouter</button>`
+    : `<button class="add" data-add="${p.id}">+ Ajouter</button>`;
+}
+function renderFeatured() {
+  $("#featured").innerHTML = MENU.filter(p => p.cat === "burgers").map(p => `
+    <article class="bcard">
+      <div class="ph">${p.img ? imgTag(p) : `<div class="img-fallback">${esc(p.name)}</div>`}</div>
+      <div class="body">
+        <h3>${esc(p.name)}</h3>
+        <p>${esc(p.desc)}</p>
+        <div class="row"><span class="price">${eur(p.price)}</span>${addBtn(p)}</div>
+      </div>
+    </article>`).join("");
+}
+let currentTab = "burgers";
+function renderMenu() {
+  $("#tabs").innerHTML = CATS.map(c => `<button class="tab" role="tab" aria-selected="${c.id === currentTab}" data-tab="${c.id}">${esc(c.tab)}</button>`).join("");
+  const mOK = morningAvailable();
+  $("#panels").innerHTML = CATS.map(c => {
+    const items = MENU.filter(p => p.cat === c.id);
+    const groups = [...new Set(items.map(p => p.group || ""))];
+    const body = groups.map(g => `
+      ${g ? `<h3 class="club">${esc(g)}</h3>` : ""}
+      <ul class="items">${items.filter(p => (p.group || "") === g).map(p => `
+        <li class="item">
+          <span class="item-name">${esc(p.name)}</span>
+          <span class="item-price">${eur(p.price)}</span>
+          <span class="item-desc">${esc(p.desc)}${p.options ? ` <span class="opt-hint">· options</span>` : ""}
+            ${p.cat === "morning" && !mOK ? `<span class="item-flag">Servi jusqu'à ${MORNING_END.replace(":", "h")}</span>` : ""}</span>
+          <span class="item-act">${addBtn(p)}</span>
+        </li>`).join("")}</ul>`).join("");
+    return `<div class="panel ${c.dark ? "on-bdx" : ""} ${c.id === currentTab ? "active" : ""}" data-panel="${c.id}">
+      <div class="title-wrap"><h2 class="big-title">${esc(c.title)}</h2><span class="script">${esc(c.script)}</span></div>
+      ${c.note ? `<p class="note">${esc(c.note)}${!mOK && c.id === "morning" ? " · indisponible pour le prochain créneau" : ""}</p>` : ""}
+      ${body}
+    </div>`;
+  }).join("") + `<div class="damier"></div>`;
+}
+
+/* =====================================================================
+   PANIER
+   ===================================================================== */
+let cart = load(K.cart, []); // [{key, id, qty, opts:[{g,n,p}]}]
+const unitPrice = l => byId(l.id).price + l.opts.reduce((s, o) => s + (o.p || 0), 0);
+const cartTotal = () => cart.reduce((s, l) => s + unitPrice(l) * l.qty, 0);
+const cartQty = () => cart.reduce((s, l) => s + l.qty, 0);
+const optText = opts => opts.map(o => o.n + (o.p ? ` (+${eur(o.p)})` : "")).join(" · ");
+
+function addToCart(id, opts = [], qty = 1) {
+  const key = id + "|" + opts.map(o => o.g + ":" + o.n).join(",");
+  const ex = cart.find(l => l.key === key);
+  if (ex) ex.qty += qty; else cart.push({ key, id, qty, opts });
+  saveCart();
+  const b = $("#cartBtn"); b.classList.remove("bump"); void b.offsetWidth; b.classList.add("bump");
+  toast(byId(id).name + " ajouté au panier");
+}
+function saveCart() {
+  save(K.cart, cart);
+  $("#cartCount").textContent = cartQty();
+  if ($("#drawer").classList.contains("open") && step === "cart") renderDrawer();
+}
+
+let step = "cart"; // cart | form | done
+let lastOrder = null;
+function openDrawer(s = "cart") {
+  step = s; renderDrawer();
+  $("#drawer").classList.add("open"); $("#overlay").classList.add("show");
+  $("#drawer").setAttribute("aria-hidden", "false");
+}
+function closeDrawer() {
+  $("#drawer").classList.remove("open"); $("#overlay").classList.remove("show");
+  $("#drawer").setAttribute("aria-hidden", "true");
+  if (step === "done") step = "cart";
+}
+function renderDrawer() {
+  const body = $("#drawerBody"), foot = $("#drawerFoot");
+  if (step === "done") return renderDone(body, foot);
+  if (step === "form") return renderForm(body, foot);
+  $("#drawerTitle").textContent = "Mon panier";
+  if (!cart.length) {
+    body.innerHTML = `<div class="empty"><div class="big">Votre panier est vide</div><p style="margin-top:10px">Choisissez vos buns, brunchs et boissons dans le menu.</p></div>`;
+    foot.innerHTML = `<button class="btn btn-bdx btn-block" data-goto-menu>Voir le menu</button>`;
+    return;
+  }
+  body.innerHTML = `<p style="margin-bottom:6px"><span class="mode-pill">À emporter</span></p>` + cart.map((l, i) => `
+    <div class="line">
+      <span class="line-name">${esc(byId(l.id).name)}</span>
+      <span class="line-price">${eur(unitPrice(l) * l.qty)}</span>
+      ${l.opts.length ? `<span class="line-opts">${esc(optText(l.opts))}</span>` : ""}
+      <span class="qty"><button data-dec="${i}" aria-label="Moins">−</button><span>${l.qty}</span><button data-inc="${i}" aria-label="Plus">+</button></span>
+      <button class="del" data-del="${i}">Supprimer</button>
+    </div>`).join("");
+  foot.innerHTML = `<div class="total-row"><span>Total</span><span>${eur(cartTotal())}</span></div>
+    <button class="btn btn-bdx btn-block" data-step="form">Commander · retrait sur place</button>`;
+}
+function renderForm(body, foot) {
+  $("#drawerTitle").textContent = "Retrait";
+  const { day, slots } = getSlots();
+  const hasMorning = cart.some(l => byId(l.id).cat === "morning");
+  const usable = hasMorning ? slots.filter(isMorningSlot) : slots;
+  const open = isOpenNow();
+  body.innerHTML = `
+    <button class="back" data-step="cart">← Retour au panier</button>
+    ${!open && day ? `<div class="alert">Fermé, commande pour le prochain créneau : ${dayLabel(day)}.</div>` : ""}
+    ${hasMorning && !usable.length ? `<div class="alert">Les produits Morning' sont servis jusqu'à ${MORNING_END.replace(":", "h")}. Aucun créneau disponible avant cette heure : retirez-les du panier.</div>` : ""}
+    <form id="orderForm" novalidate>
+      <div class="f"><label for="fName">Prénom</label><input id="fName" name="name" autocomplete="given-name" required><div class="err">Indiquez votre prénom</div></div>
+      <div class="f"><label for="fPhone">Téléphone</label><input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="06 12 34 56 78" required><div class="err">Numéro de téléphone invalide</div></div>
+      <div class="f"><label for="fSlot">Créneau de retrait · ${day ? dayLabel(day) : ""}</label>
+        <select id="fSlot" name="slot" ${usable.length ? "" : "disabled"}>${usable.map(s => `<option value="${s.toISOString()}">${hhmm(s)}</option>`).join("") || "<option>Aucun créneau</option>"}</select>
+        ${hasMorning && usable.length ? `<div style="font-size:.82rem;font-style:italic;margin-top:4px">Créneaux limités à ${MORNING_END.replace(":", "h")} (produits Morning' dans le panier)</div>` : ""}
+      </div>
+      <div class="f"><label for="fComment">Commentaire <span style="text-transform:none;font-weight:500;font-style:italic">(facultatif)</span></label><textarea id="fComment" name="comment" placeholder="Allergie, sans oignons…"></textarea></div>
+      <p style="font-size:.85rem;font-style:italic">Retrait au ${ADDRESS}. Paiement sur place.</p>
+    </form>`;
+  foot.innerHTML = `<div class="total-row"><span>Total</span><span>${eur(cartTotal())}</span></div>
+    <button class="btn btn-bdx btn-block" id="submitOrder" ${usable.length ? "" : "disabled"}>Valider la commande</button>`;
+  $("#submitOrder").onclick = submitOrder;
+}
+function submitOrder() {
+  const f = $("#orderForm");
+  const name = f.name.value.trim(), phone = f.phone.value.trim();
+  const okName = name.length > 0, okPhone = phone.replace(/\D/g, "").length >= 10;
+  f.name.closest(".f").classList.toggle("invalid", !okName);
+  f.phone.closest(".f").classList.toggle("invalid", !okPhone);
+  if (!okName || !okPhone || f.slot.disabled) return;
+  const seq = load(K.seq, 0) + 1; save(K.seq, seq);
+  const order = {
+    id: "o" + Date.now(), num: "#" + String(seq).padStart(3, "0"),
+    createdAt: new Date().toISOString(), pickupAt: f.slot.value,
+    name, phone, comment: f.comment.value.trim(),
+    items: cart.map(l => ({ id: l.id, name: byId(l.id).name, qty: l.qty, unit: unitPrice(l), opts: l.opts.map(o => o.n + (o.p ? ` (+${eur(o.p)})` : "")) })),
+    total: cartTotal(), status: "new",
+    mode: "emporter", // prévu pour une future livraison ("livraison")
+  };
+  const orders = load(K.orders, []); orders.push(order); save(K.orders, orders);
+  lastOrder = order; cart = []; saveCart();
+  step = "done"; renderDrawer();
+}
+function renderDone(body, foot) {
+  const o = lastOrder, t = new Date(o.pickupAt);
+  $("#drawerTitle").textContent = "Merci !";
+  body.innerHTML = `
+    <div class="confirm-hi">Merci ${esc(o.name)} !</div>
+    <p style="text-align:center;margin-top:10px;font-weight:600">Votre commande</p>
+    <div class="confirm-num">${o.num}</div>
+    <p style="text-align:center;margin-top:8px"><span class="mode-pill">À emporter</span></p>
+    <ul class="recap">${o.items.map(i => `<li><span><b>${i.qty}× ${esc(i.name)}</b>${i.opts.length ? `<em>${esc(i.opts.join(" · "))}</em>` : ""}</span><b>${eur(i.unit * i.qty)}</b></li>`).join("")}
+      <li style="border-top:1px dashed;margin-top:6px;padding-top:8px"><b>Total</b><b>${eur(o.total)}</b></li></ul>
+    <p style="font-size:1.1rem"><b>Retrait :</b> ${dayLabel(t)} à ${hhmm(t)}</p>
+    <p style="font-size:1.1rem"><b>Adresse :</b> ${ADDRESS}</p>
+    ${o.comment ? `<p style="margin-top:6px;font-style:italic">« ${esc(o.comment)} »</p>` : ""}
+    <p style="margin-top:12px;font-size:.88rem;font-style:italic">Paiement sur place. Présentez votre numéro ${o.num} au comptoir.</p>`;
+  foot.innerHTML = `<button class="btn btn-bdx btn-block" id="doneBtn">Fermer</button>`;
+  $("#doneBtn").onclick = closeDrawer;
+}
+
+/* --- Modale d'options --- */
+let optProduct = null;
+function openOptions(p) {
+  optProduct = p;
+  $("#optBox").innerHTML = `
+    <h3>${esc(p.name)}</h3>
+    ${p.desc ? `<p class="mdesc">${esc(p.desc)}</p>` : ""}
+    <form id="optForm">
+      ${p.options.map((g, gi) => `
+        <div class="og"><div class="og-title">${esc(g.label.toUpperCase())}<small>${g.required ? "obligatoire" : "facultatif"}</small></div>
+          ${g.type === "one" && !g.required ? `<label class="choice"><input type="radio" name="g${gi}" value="" checked> Sans</label>` : ""}
+          ${g.items.map((it, ii) => `<label class="choice"><input type="${g.type === "one" ? "radio" : "checkbox"}" name="g${gi}" value="${ii}" ${g.required && ii === 0 ? "checked" : ""}> ${esc(it.n)}${it.p ? `<span class="p">+${eur(it.p)}</span>` : ""}</label>`).join("")}
+        </div>`).join("")}
+    </form>
+    <div class="modal-foot">
+      <span class="qty"><button type="button" id="oDec">−</button><span id="oQty">1</span><button type="button" id="oInc">+</button></span>
+      <button class="btn btn-bdx" style="flex:1" id="oAdd"></button>
+    </div>`;
+  let qty = 1;
+  const readOpts = () => {
+    const out = [];
+    p.options.forEach((g, gi) => document.querySelectorAll(`#optForm [name=g${gi}]:checked`).forEach(inp => {
+      if (inp.value !== "") { const it = g.items[+inp.value]; out.push({ g: g.label, n: it.n, p: it.p || 0 }); }
+    }));
+    return out;
+  };
+  const refresh = () => {
+    const unit = p.price + readOpts().reduce((s, o) => s + o.p, 0);
+    $("#oQty").textContent = qty; $("#oAdd").textContent = "Ajouter · " + eur(unit * qty);
+  };
+  $("#optForm").onchange = refresh;
+  $("#oDec").onclick = () => { qty = Math.max(1, qty - 1); refresh(); };
+  $("#oInc").onclick = () => { qty++; refresh(); };
+  $("#oAdd").onclick = () => { addToCart(p.id, readOpts(), qty); closeModal("#optModal"); };
+  refresh();
+  $("#optModal").classList.add("show");
+}
+const closeModal = sel => $(sel).classList.remove("show");
+
+/* =====================================================================
+   ESPACE ÉQUIPE / CUISINE
+   ===================================================================== */
+const STATUS = {
+  new:   { label: "Nouvelle",       next: "prep",  cls: "st-new" },
+  prep:  { label: "En préparation", next: "ready", cls: "st-prep" },
+  ready: { label: "Prête",          next: "done",  cls: "st-ready" },
+  done:  { label: "Récupérée",      next: "new",   cls: "st-done" },
+};
+let kFilter = "all", knownIds = null, kTimer = null, audioCtx = null;
+
+function openPin() {
+  $("#pinInput").value = ""; $("#pinErr").style.display = "none";
+  $("#pinModal").classList.add("show"); setTimeout(() => $("#pinInput").focus(), 50);
+}
+function checkPin() {
+  if ($("#pinInput").value === TEAM_PIN) {
+    closeModal("#pinModal");
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { audioCtx = null; }
+    sessionStorage.setItem("buns_team", "1");
+    enterKitchen();
+  } else {
+    $("#pinErr").style.display = "block";
+    const i = $("#pinInput"); i.classList.remove("shake"); void i.offsetWidth; i.classList.add("shake"); i.value = "";
+  }
+}
+function enterKitchen() {
+  document.body.classList.add("kitchen-mode"); window.scrollTo(0, 0);
+  knownIds = null; renderKitchen();
+  clearInterval(kTimer); kTimer = setInterval(renderKitchen, 5000); // rafraîchissement auto 5 s
+}
+function leaveKitchen() {
+  clearInterval(kTimer); sessionStorage.removeItem("buns_team");
+  document.body.classList.remove("kitchen-mode");
+}
+function beep() {
+  if (!audioCtx) return;
+  try {
+    [0, 0.18].forEach(t => {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sine"; o.frequency.value = 880; o.connect(g); g.connect(audioCtx.destination);
+      g.gain.setValueAtTime(0.25, audioCtx.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + t + 0.15);
+      o.start(audioCtx.currentTime + t); o.stop(audioCtx.currentTime + t + 0.16);
+    });
+  } catch (e) { /* son indisponible */ }
+}
+function renderKitchen() {
+  if (!document.body.classList.contains("kitchen-mode")) return;
+  const orders = load(K.orders, []).sort((a, b) => a.pickupAt.localeCompare(b.pickupAt));
+  const now = new Date();
+  // nouvelles commandes depuis le dernier rafraîchissement => son + flash
+  const ids = new Set(orders.map(o => o.id));
+  const fresh = knownIds ? orders.filter(o => !knownIds.has(o.id)).map(o => o.id) : [];
+  if (fresh.length) {
+    beep();
+    const g = $("#kGrid"); g.classList.remove("flash"); void g.offsetWidth; g.classList.add("flash");
+    toast(fresh.length > 1 ? fresh.length + " nouvelles commandes !" : "Nouvelle commande !");
+  }
+  knownIds = ids;
+
+  const todays = orders.filter(o => sameDay(new Date(o.pickupAt), now));
+  $("#kCount").textContent = todays.length;
+  $("#kCA").textContent = eur(todays.reduce((s, o) => s + o.total, 0));
+  $("#kClock").textContent = hhmm(now);
+  const count = s => orders.filter(o => o.status === s).length;
+  $("#kFilters").innerHTML = [["all", "Toutes", orders.length], ...Object.entries(STATUS).map(([k, v]) => [k, v.label, count(k)])]
+    .map(([k, l, n]) => `<button class="k-filter" aria-pressed="${kFilter === k}" data-kf="${k}">${l}<i>${n}</i></button>`).join("");
+
+  const list = orders.filter(o => kFilter === "all" || o.status === kFilter);
+  $("#kGrid").innerHTML = list.length ? list.map(o => {
+    const st = STATUS[o.status] || STATUS.new, t = new Date(o.pickupAt);
+    return `<article class="k-card ${st.cls} ${fresh.includes(o.id) ? "is-new" : ""}">
+      <div class="k-top"><span class="k-num">${esc(o.num)}</span>
+        <span class="k-time"><small>Retrait${sameDay(t, now) ? "" : " · " + dayLabel(t)}</small>${hhmm(t)}</span></div>
+      <div class="k-body">
+        <div class="k-who"><b>${esc(o.name)}</b><span class="mode-pill">${o.mode === "livraison" ? "Livraison" : "À emporter"}</span></div>
+        <div style="margin-bottom:8px">📞 <a href="tel:${esc(o.phone.replace(/\s/g, ""))}">${esc(o.phone)}</a></div>
+        <ul class="k-items">${o.items.map(i => `<li><span class="q">${i.qty}×</span>${esc(i.name)}${i.opts.length ? `<em>${esc(i.opts.join(" · "))}</em>` : ""}</li>`).join("")}</ul>
+        ${o.comment ? `<div class="k-comment">💬 ${esc(o.comment)}</div>` : ""}
+        <div class="k-total"><span>Total</span><span>${eur(o.total)}</span></div>
+      </div>
+      <button class="k-status" data-st="${o.id}">${st.label}<small>Toucher pour passer à « ${STATUS[st.next].label} »</small></button>
+    </article>`;
+  }).join("") : `<div class="k-empty">Aucune commande${kFilter === "all" ? "" : " avec ce statut"}.</div>`;
+}
+function cycleStatus(id) {
+  const orders = load(K.orders, []); const o = orders.find(x => x.id === id); if (!o) return;
+  o.status = STATUS[o.status].next; save(K.orders, orders); renderKitchen();
+}
+
+/* =====================================================================
+   DÉMO : 3 fausses commandes au premier chargement
+   ===================================================================== */
+function seedDemo() {
+  if (localStorage.getItem(K.seeded)) return;
+  const line = (id, qty, opts = []) => {
+    const p = byId(id); const extra = opts.reduce((s, o) => s + (o.p || 0), 0);
+    return { id, name: p.name, qty, unit: p.price + extra, opts: opts.map(o => o.n + (o.p ? ` (+${eur(o.p)})` : "")) };
+  };
+  const base = new Date(); base.setSeconds(0, 0);
+  base.setMinutes(Math.ceil(base.getMinutes() / 15) * 15);
+  const at = m => new Date(base.getTime() + m * 60000).toISOString();
+  const mk = (n, name, phone, pickup, items, status, comment = "") => ({
+    id: "demo" + n, num: "#" + String(n).padStart(3, "0"), createdAt: new Date().toISOString(), pickupAt: pickup,
+    name, phone, comment, items, total: items.reduce((s, i) => s + i.unit * i.qty, 0), status, mode: "emporter",
+  });
+  const orders = [
+    mk(1, "Léa", "06 12 34 56 78", at(0), [line("mountain-bun", 2), line("iced-matcha", 1, [{ n: "Avoine", p: 0.5 }])], "ready"),
+    mk(2, "Karim", "07 81 22 45 90", at(15), [line("reggae-bun", 1), line("peanut-club", 1), line("softs", 1, [{ n: "Coca-Cola" }])], "prep", "Sans oignons rouges svp"),
+    mk(3, "Julie", "06 45 98 12 03", at(30), [line("fish-and-bun", 1), line("bun-mi", 1), line("creme-carte", 2, [{ n: "Daim" }, { n: "Caramel beurre salé" }]), line("spanish-latte", 1, [{ n: "Coco", p: 0.5 }])], "new"),
+  ];
+  save(K.orders, orders); save(K.seq, 3); localStorage.setItem(K.seeded, "1");
+}
+
+/* =====================================================================
+   ÉVÉNEMENTS
+   ===================================================================== */
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-add],[data-tab],[data-inc],[data-dec],[data-del],[data-step],[data-goto-menu],[data-open-cart],[data-kf],[data-st]");
+  if (!t) return;
+  const d = t.dataset;
+  if (d.add) { const p = byId(d.add); p.options ? openOptions(p) : addToCart(p.id); }
+  else if (d.tab) {
+    currentTab = d.tab;
+    document.querySelectorAll("[data-tab]").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === currentTab));
+    document.querySelectorAll("[data-panel]").forEach(p => p.classList.toggle("active", p.dataset.panel === currentTab));
+  }
+  else if (d.inc) { cart[+d.inc].qty++; saveCart(); }
+  else if (d.dec) { const l = cart[+d.dec]; l.qty--; if (l.qty < 1) cart.splice(+d.dec, 1); saveCart(); }
+  else if (d.del) { cart.splice(+d.del, 1); saveCart(); }
+  else if (d.step) { step = d.step; renderDrawer(); }
+  else if ("gotoMenu" in d) { closeDrawer(); location.hash = "#menu"; }
+  else if ("openCart" in d) { e.preventDefault(); openDrawer(); }
+  else if (d.kf) { kFilter = d.kf; renderKitchen(); }
+  else if (d.st) cycleStatus(d.st);
+});
+$("#cartBtn").onclick = () => openDrawer();
+$("#closeDrawer").onclick = closeDrawer;
+$("#overlay").onclick = closeDrawer;
+$("#optModal").onclick = e => { if (e.target.id === "optModal") closeModal("#optModal"); };
+$("#pinModal").onclick = e => { if (e.target.id === "pinModal") closeModal("#pinModal"); };
+$("#teamLink").onclick = e => { e.preventDefault(); openPin(); };
+$("#pinOk").onclick = checkPin;
+$("#pinCancel").onclick = () => closeModal("#pinModal");
+$("#pinInput").addEventListener("keydown", e => { if (e.key === "Enter") checkPin(); });
+$("#pinInput").addEventListener("input", e => { if (e.target.value.length === 4) checkPin(); });
+$("#kLogout").onclick = leaveKitchen;
+$("#kClear").onclick = () => {
+  if (!confirm("Supprimer toutes les commandes enregistrées sur cet appareil ?")) return;
+  save(K.orders, []); save(K.seq, 0); knownIds = new Set(); renderKitchen();
+};
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") { closeModal("#optModal"); closeModal("#pinModal"); closeDrawer(); }
+});
+// Commande passée dans un autre onglet => mise à jour immédiate
+window.addEventListener("storage", e => {
+  if (e.key === K.orders) renderKitchen();
+  if (e.key === K.cart) { cart = load(K.cart, []); $("#cartCount").textContent = cartQty(); }
+});
+const smile = $("#smileEat"); smile.href = SMILE_EAT_URL;
+if (SMILE_EAT_URL === "#") smile.onclick = e => { e.preventDefault(); toast("Lien Smile Eat bientôt disponible"); };
+
+/* =====================================================================
+   DÉMARRAGE
+   ===================================================================== */
+seedDemo();
+function refreshSite() { renderOpenState(); renderFeatured(); renderMenu(); }
+refreshSite();
+$("#cartCount").textContent = cartQty();
+setInterval(() => { if (!document.body.classList.contains("kitchen-mode")) refreshSite(); }, 60000);
+if (sessionStorage.getItem("buns_team") === "1") enterKitchen();
+</script>
+</body>
+</html>
