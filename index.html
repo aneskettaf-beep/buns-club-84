@@ -7,7 +7,7 @@
    1. Ajoutez des produits depuis le menu (« + Ajouter »), ouvrez le panier, cliquez « Commander ».
    2. Remplissez prénom / téléphone / créneau, validez : vous obtenez un numéro (#004, #005…).
    3. En bas de page, cliquez « Espace équipe 🔒 » et tapez le code 8484.
-      → Écran cuisine : les commandes, leur statut (cliquer pour avancer), CA du jour.
+      → Écran cuisine : les commandes, leur statut (cliquer pour avancer).
    Astuce : ouvrez l'espace équipe dans un 2e onglet, passez une commande dans le 1er :
    elle apparaît en moins de 5 s avec un son + flash.
   Tout est stocké en localStorage (aucun backend, aucun paiement).
@@ -102,10 +102,6 @@ nav.links a:hover{border-color:var(--bordeaux)}
 @keyframes bump{50%{transform:scale(1.15)}}
 @media (min-width:700px){nav.links{gap:28px;font-size:.92rem}}
 
-/* --- Bandeau fermé --- */
-.closed-banner{position:fixed;top:var(--header-h);inset-inline:0;z-index:40;background:var(--bordeaux-fonce);color:var(--creme);text-align:center;font-weight:600;font-size:.88rem;padding:7px 12px}
-.closed-banner b{font-family:var(--f-logo);font-size:1.1rem;letter-spacing:.06em;font-weight:400;margin-right:.3em}
-body.is-closed main{padding-top:34px}
 
 /* --- Hero --- */
 main{padding-top:var(--header-h)}
@@ -149,7 +145,6 @@ main{padding-top:var(--header-h)}
 /* --- Menu --- */
 .menu{padding:56px 0 0}
 .tabs{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 auto 34px;position:sticky;top:calc(var(--header-h) + 8px);z-index:20}
-body.is-closed .tabs{top:calc(var(--header-h) + 42px)}
 .tab{font-family:var(--f-logo);font-size:1.3rem;letter-spacing:.06em;padding:.45em 1em .35em;border-radius:999px;border:2px solid var(--bordeaux);background:var(--creme);color:var(--bordeaux);line-height:1}
 .tab[aria-selected=true]{background:var(--bordeaux);color:var(--creme)}
 .panel{display:none;max-width:760px;margin:0 auto;padding:38px 20px 30px;border-radius:22px 22px 0 0}
@@ -281,6 +276,9 @@ body.kitchen-mode #kitchen{display:block}
 .k-filter{font-weight:800;font-size:1.05rem;padding:12px 18px;border-radius:12px;border:2px solid var(--bordeaux);background:var(--blanc)}
 .k-filter[aria-pressed=true]{background:var(--bordeaux);color:var(--creme)}
 .k-filter i{font-style:normal;opacity:.7;margin-left:4px}
+.k-filter.f-prep{background:#FFD43B;color:#3D2E00}
+.k-filter.f-ready{background:#2F7D3B;color:#fff}
+.k-filter.f-prep[aria-pressed=true],.k-filter.f-ready[aria-pressed=true]{box-shadow:0 0 0 3px var(--bordeaux)}
 .k-grid{display:grid;gap:16px;padding:16px 20px 40px;grid-template-columns:repeat(auto-fill,minmax(310px,1fr))}
 .k-card{background:var(--blanc);border:3px solid var(--st);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
 .k-card.st-done{opacity:.6}
@@ -325,7 +323,6 @@ body.kitchen-mode #kitchen{display:block}
     </button>
   </div>
 </header>
-<div class="closed-banner" id="closedBanner" hidden></div>
 
 <main id="top">
   <!-- ============ HERO ============ -->
@@ -430,7 +427,6 @@ body.kitchen-mode #kitchen{display:block}
     <div class="k-brand">BUN'S<span>Cuisine</span></div>
     <div class="k-stats">
       <div class="k-stat"><b id="kCount">0</b><small>Commandes du jour</small></div>
-      <div class="k-stat"><b id="kCA">0,00 €</b><small>CA du jour</small></div>
       <div class="k-stat"><b id="kClock">--:--</b><small>Heure</small></div>
     </div>
     <div class="k-actions">
@@ -604,13 +600,6 @@ const morningAvailable = () => { const s = getSlots().slots; return s.length > 0
 
 function renderOpenState() {
   const open = isOpenNow();
-  const b = $("#closedBanner");
-  document.body.classList.toggle("is-closed", !open);
-  if (!open) {
-    const { day, slots } = getSlots();
-    b.innerHTML = slots.length ? `<b>FERMÉ</b> Commande pour le prochain créneau : ${dayLabel(day)} à ${hhmm(slots[0])}` : "<b>FERMÉ</b>";
-  }
-  b.hidden = open;
   const pill = $("#openPill");
   pill.textContent = open ? "Ouvert" : "Fermé";
   pill.className = "open-pill " + (open ? "open" : "shut");
@@ -890,11 +879,10 @@ function renderKitchen() {
 
   const todays = orders.filter(o => sameDay(new Date(o.pickupAt), now));
   $("#kCount").textContent = todays.length;
-  $("#kCA").textContent = eur(todays.reduce((s, o) => s + o.total, 0));
   $("#kClock").textContent = hhmm(now);
   const count = s => orders.filter(o => o.status === s).length;
   $("#kFilters").innerHTML = [["all", "Toutes", orders.length], ...Object.entries(STATUS).map(([k, v]) => [k, v.label, count(k)])]
-    .map(([k, l, n]) => `<button class="k-filter" aria-pressed="${kFilter === k}" data-kf="${k}">${l}<i>${n}</i></button>`).join("");
+    .map(([k, l, n]) => `<button class="k-filter f-${k}" aria-pressed="${kFilter === k}" data-kf="${k}">${l}<i>${n}</i></button>`).join("");
 
   const list = orders.filter(o => kFilter === "all" || o.status === kFilter);
   $("#kGrid").innerHTML = list.length ? list.map(o => {
