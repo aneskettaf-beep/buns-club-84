@@ -431,7 +431,6 @@ body.kitchen-mode #kitchen{display:block}
       <div class="k-stat"><b id="kClock">--:--</b><small>Heure</small></div>
     </div>
     <div class="k-actions">
-      <button class="k-btn ghost" id="kClear">Vider les commandes de démo</button>
       <button class="k-btn" id="kLogout">Déconnexion</button>
     </div>
   </div>
@@ -907,28 +906,11 @@ function cycleStatus(id) {
   o.status = STATUS[o.status].next; save(K.orders, orders); renderKitchen();
 }
 
-/* =====================================================================
-   DÉMO : 3 fausses commandes au premier chargement
-   ===================================================================== */
-function seedDemo() {
-  if (localStorage.getItem(K.seeded)) return;
-  const line = (id, qty, opts = []) => {
-    const p = byId(id); const extra = opts.reduce((s, o) => s + (o.p || 0), 0);
-    return { id, name: p.name, qty, unit: p.price + extra, opts: opts.map(o => o.n + (o.p ? ` (+${eur(o.p)})` : "")) };
-  };
-  const base = new Date(); base.setSeconds(0, 0);
-  base.setMinutes(Math.ceil(base.getMinutes() / 15) * 15);
-  const at = m => new Date(base.getTime() + m * 60000).toISOString();
-  const mk = (n, name, phone, pickup, items, status, comment = "") => ({
-    id: "demo" + n, num: "#" + String(n).padStart(3, "0"), createdAt: new Date().toISOString(), pickupAt: pickup,
-    name, phone, comment, items, total: items.reduce((s, i) => s + i.unit * i.qty, 0), status, mode: "emporter",
-  });
-  const orders = [
-    mk(1, "Léa", "06 12 34 56 78", at(0), [line("mountain-bun", 2), line("iced-matcha", 1, [{ n: "Avoine", p: 0.5 }])], "ready"),
-    mk(2, "Karim", "07 81 22 45 90", at(15), [line("reggae-bun", 1), line("peanut-club", 1), line("softs", 1, [{ n: "Coca-Cola" }])], "prep", "Sans oignons rouges svp"),
-    mk(3, "Julie", "06 45 98 12 03", at(30), [line("fish-and-bun", 1), line("bun-mi", 1), line("creme-carte", 2, [{ n: "Daim" }, { n: "Caramel beurre salé" }]), line("spanish-latte", 1, [{ n: "Coco", p: 0.5 }])], "new"),
-  ];
-  save(K.orders, orders); save(K.seq, 3); localStorage.setItem(K.seeded, "1");
+// Nettoyage : supprime les anciennes commandes de démo encore stockées sur l'appareil
+function purgeDemo() {
+  if (!localStorage.getItem(K.seeded)) return;
+  save(K.orders, load(K.orders, []).filter(o => !String(o.id).startsWith("demo")));
+  localStorage.removeItem(K.seeded);
 }
 
 /* =====================================================================
@@ -964,10 +946,6 @@ $("#pinCancel").onclick = () => closeModal("#pinModal");
 $("#pinInput").addEventListener("keydown", e => { if (e.key === "Enter") checkPin(); });
 $("#pinInput").addEventListener("input", e => { if (e.target.value.length === 4) checkPin(); });
 $("#kLogout").onclick = leaveKitchen;
-$("#kClear").onclick = () => {
-  if (!confirm("Supprimer toutes les commandes enregistrées sur cet appareil ?")) return;
-  save(K.orders, []); save(K.seq, 0); knownIds = new Set(); renderKitchen();
-};
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { closeModal("#optModal"); closeModal("#pinModal"); closeDrawer(); }
 });
@@ -982,7 +960,7 @@ if (SMILE_EAT_URL === "#") smile.onclick = e => { e.preventDefault(); toast("Lie
 /* =====================================================================
    DÉMARRAGE
    ===================================================================== */
-seedDemo();
+purgeDemo();
 function refreshSite() { renderOpenState(); renderFeatured(); renderMenu(); }
 refreshSite();
 $("#cartCount").textContent = cartQty();
