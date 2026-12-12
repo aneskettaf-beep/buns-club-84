@@ -5,12 +5,12 @@
   ============================================================
   COMMENT TESTER (aucun serveur nécessaire, ouvrir index.html dans le navigateur) :
    1. Ajoutez des produits depuis le menu (« + Ajouter »), ouvrez le panier.
-      Choisissez « 🛍 À emporter » ou « 🛵 Livraison » en haut du panier, cliquez « Commander ».
+      Choisissez « À emporter » ou « Livraison » en haut du panier, cliquez « Commander ».
    2. Remplissez le formulaire, choisissez le paiement :
       - carte (SIMULÉ) : 4242 4242 4242 4242 = succès, 4000 0000 0000 0002 = refus ;
       - au retrait / à la livraison.
       Vous obtenez un numéro (#001, #002…).
-   3. En bas de page, cliquez « Espace équipe 🔒 » :
+   3. En bas de page, cliquez « Espace équipe » :
       - code 8484 → écran cuisine (cliquer le statut pour avancer) ;
       - code 8585 → écran livreur (commandes en livraison uniquement).
    Astuce : ouvrez l'espace équipe dans un 2e onglet, passez une commande dans le 1er :
@@ -34,7 +34,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>BUN'S Club 84' · Brunch & Burger · Annecy</title>
-<meta name="description" content="BUN'S Club 84' — Brunch & Burger au cœur d'Annecy. Sur place ou à emporter, salé et sucré toute la journée.">
+<meta name="description" content="BUN'S Club 84' — Brunch & Burger au cœur d'Annecy. Sur place, à emporter ou en livraison, salé et sucré toute la journée.">
 <meta name="theme-color" content="#7A1A35">
 <meta name="robots" content="noindex, nofollow"><!-- maquette de démonstration : ne pas indexer -->
 <link rel="icon" href="assets/logo.png">
@@ -120,7 +120,7 @@ main{padding-top:var(--header-h)}
 .hero .sub{font-weight:600;text-transform:uppercase;letter-spacing:.14em;font-size:.85rem;opacity:.9}
 .hero .ctas{display:flex;flex-direction:column;gap:12px;align-items:center;margin:28px auto 40px;max-width:360px}
 .hero .ctas .btn{width:100%}
-@media (min-width:700px){.hero .ctas{flex-direction:row;max-width:none;justify-content:center}.hero .ctas .btn{width:auto}}
+@media (min-width:700px){.hero .ctas{flex-direction:row;flex-wrap:wrap;max-width:none;justify-content:center}.hero .ctas .btn{width:auto}}
 
 /* --- Titres type carte papier --- */
 .title-wrap{position:relative;display:block;text-align:center;margin:0 auto 46px;--bg:var(--creme)}
@@ -350,8 +350,25 @@ body.driver-mode > :not(#driver):not(.toast){display:none !important}
 body.driver-mode #driver{display:block}
 .d-group h2{font-family:var(--f-club);font-weight:400;font-size:1.15rem;padding:20px 20px 0}
 .d-group h2 i{font-style:normal;opacity:.6;margin-left:4px}
-.d-line{margin-bottom:6px}
-.d-line a{font-weight:700}
+.d-card{background:var(--blanc);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;border-top:8px solid var(--st);box-shadow:0 2px 10px rgba(40,8,18,.12)}
+.d-in{padding:14px 16px 12px;flex:1}
+.d-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.d-num{font-family:var(--f-logo);font-size:2.8rem;line-height:.9}
+.d-time{text-align:right;font-weight:800;font-size:1.9rem;line-height:1}
+.d-time small{display:block;font-size:.85rem;font-weight:500;opacity:.75;margin-top:4px}
+.d-pay{display:inline-block;margin-top:6px;font-size:.78rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;padding:4px 10px;border-radius:999px;background:#D3F9D8;color:#2B8A3E}
+.d-pay.due{background:#FFE8CC;color:#D9480F}
+.d-name{font-weight:800;font-size:1.3rem;margin:10px 0 8px}
+.d-addr{background:var(--creme-fonce);border-radius:12px;padding:10px 12px;font-weight:700;font-size:1.05rem;line-height:1.5}
+.d-addr small{display:block;font-weight:600;font-size:.88rem;opacity:.8}
+.d-acts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.d-act{display:flex;align-items:center;justify-content:center;gap:6px;padding:14px 8px;border-radius:12px;background:var(--bordeaux);color:var(--creme);font-weight:800;font-size:1.05rem;text-decoration:none}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.d-act:hover{background:var(--bordeaux-fonce)}
+.d-foot{display:flex;justify-content:space-between;align-items:center;padding:10px 16px;background:var(--creme-fonce);font-size:1rem}
+.d-foot b{font-weight:800}
+.d-card .k-comment{margin-top:10px}
+.d-card .k-status{margin:0;border-radius:0}
 div.k-status{cursor:default}
 </style>
 </head>
@@ -380,9 +397,10 @@ div.k-status{cursor:default}
       <div class="medal"><img src="assets/logo.png" alt="Logo BUN'S Club 84'" data-name="BUN'S Club 84'" onerror="imgFail(this)"></div>
       <h1>Une nouvelle adresse gourmande débarque au cœur d'Annecy !</h1>
       <div class="tag">Brunch &amp; Burger</div>
-      <div class="sub">Sur place ou à emporter · Salé &amp; sucré toute la journée</div>
+      <div class="sub">Sur place, à emporter ou en livraison · Salé &amp; sucré toute la journée</div>
       <div class="ctas">
-        <a href="#menu" class="btn btn-creme">Commander à emporter</a>
+        <a href="#menu" class="btn btn-creme" data-order-mode="emporter">Commander à emporter</a>
+        <a href="#menu" class="btn btn-creme" data-order-mode="livraison">Commander en livraison</a>
         <a href="#" class="btn btn-outline" id="smileEat" target="_blank" rel="noopener">Se faire livrer avec Smile Eat</a>
       </div>
     </div>
@@ -393,7 +411,7 @@ div.k-status{cursor:default}
   <section class="burgers on-bdx" id="burgers">
     <div class="wrap">
       <div class="title-wrap"><h2 class="big-title">LES BUN'S</h2><span class="script">Club 84'</span></div>
-      <p class="lead">Nos 4 burgers signature, faits maison, à emporter.</p>
+      <p class="lead">Nos 4 burgers signature, faits maison, à emporter ou en livraison.</p>
       <div class="bgrid" id="featured"></div>
     </div>
     <div class="damier"></div>
@@ -444,7 +462,7 @@ div.k-status{cursor:default}
     <div class="flogo">BUN'S<span>Club 84'</span></div>
     <p>21 rue Président Favre, Annecy · Lun–Jeu 9h30–20h30 · Ven–Sam 9h30–21h · Dim fermé<br>
       <a href="https://www.instagram.com/bunsclub84/" target="_blank" rel="noopener">Instagram @bunsclub84</a></p>
-    <a href="#" class="team-link" id="teamLink">Espace équipe 🔒</a>
+    <a href="#" class="team-link" id="teamLink">Espace équipe</a>
   </div>
 </footer>
 
@@ -462,7 +480,7 @@ div.k-status{cursor:default}
 <!-- ============ MODALE PIN ============ -->
 <div class="modal" id="pinModal" role="dialog" aria-modal="true">
   <div class="modal-box pin-box">
-    <h3>Espace équipe 🔒</h3>
+    <h3>Espace équipe</h3>
     <p class="mdesc">Code d'accès cuisine ou livreur</p>
     <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="Code PIN">
     <p class="err" id="pinErr" style="display:none">Code incorrect</p>
@@ -832,8 +850,8 @@ function renderDrawer() {
   if (step === "form") return renderForm(body, foot);
   $("#drawerTitle").textContent = "Mon panier";
   const seg = `<div class="seg" role="group" aria-label="Mode de commande">
-      <button type="button" data-mode="emporter" aria-pressed="${!isDelivery()}">🛍 À emporter</button>
-      <button type="button" data-mode="livraison" aria-pressed="${isDelivery()}">🛵 Livraison</button>
+      <button type="button" data-mode="emporter" aria-pressed="${!isDelivery()}">À emporter</button>
+      <button type="button" data-mode="livraison" aria-pressed="${isDelivery()}">Livraison</button>
     </div>
     ${isDelivery() ? `<p class="zone">Zone de livraison : ${esc(ZONE_LIVRAISON)} · minimum ${eur(MINIMUM_LIVRAISON)}</p>` : ""}`;
   if (!cart.length) {
@@ -868,7 +886,7 @@ function renderForm(body, foot) {
   const later = deliv ? "Payer à la livraison" : "Payer au retrait";
   body.innerHTML = `
     <button class="back" data-step="cart">← Retour au panier</button>
-    <p style="margin-bottom:10px"><span class="mode-pill">${deliv ? "🛵 Livraison" : "🛍 À emporter"}</span></p>
+    <p style="margin-bottom:10px"><span class="mode-pill">${deliv ? "Livraison" : "À emporter"}</span></p>
     ${!today && day ? `<div class="alert">${open ? "Plus de créneau aujourd'hui" : "Fermé"}, commande pour le prochain service : ${dayLabel(day)}.</div>` : ""}
     ${hasMorning && !usable ? `<div class="alert">Les produits Morning' sont servis jusqu'à ${MORNING_END.replace(":", "h")}. Aucun créneau disponible avant cette heure : retirez-les du panier.</div>` : ""}
     <form id="orderForm" novalidate>
@@ -889,8 +907,8 @@ function renderForm(body, foot) {
       </div>
       <div class="f"><label for="fComment">Commentaire <span style="text-transform:none;font-weight:500;font-style:italic">(facultatif)</span></label><textarea id="fComment" name="comment" placeholder="Sans oignons, sonnez 2 fois…"></textarea></div>
       <fieldset class="f"><legend>Paiement</legend>
-        <label class="choice"><input type="radio" name="pay" value="carte" checked> 💳 Payer en ligne par carte</label>
-        <label class="choice"><input type="radio" name="pay" value="plus-tard"> 💶 ${later}</label>
+        <label class="choice"><input type="radio" name="pay" value="carte" checked> Payer en ligne par carte</label>
+        <label class="choice"><input type="radio" name="pay" value="plus-tard"> ${later}</label>
       </fieldset>
       <p style="font-size:.85rem;font-style:italic">${deliv ? `Livraison : ${esc(ZONE_LIVRAISON)}.` : `Retrait au ${esc(ADDRESS)}.`}</p>
     </form>`;
@@ -939,7 +957,7 @@ function renderDone(body, foot) {
     <div class="confirm-hi">Merci ${esc(o.name)} !</div>
     <p style="text-align:center;margin-top:10px;font-weight:600">Votre commande</p>
     <div class="confirm-num">${esc(o.num)}</div>
-    <p style="text-align:center;margin-top:8px"><span class="mode-pill">${deliv ? "🛵 Livraison" : "🛍 À emporter"}</span></p>
+    <p style="text-align:center;margin-top:8px"><span class="mode-pill">${deliv ? "Livraison" : "À emporter"}</span></p>
     <ul class="recap">${o.items.map(i => `<li><span><b>${i.qty}× ${esc(i.name)}</b>${i.opts.length ? `<em>${esc(i.opts.join(" · "))}</em>` : ""}</span><b>${eur(i.unit * i.qty)}</b></li>`).join("")}
       ${o.fee ? `<li style="border-top:1px dashed;margin-top:6px;padding-top:8px"><span>Sous-total</span><span>${eur(o.subtotal)}</span></li>
       <li><span>Frais de livraison</span><span>${eur(o.fee)}</span></li>` : ""}
@@ -1061,7 +1079,7 @@ const STATUS = {
   done:      { label: "Récupérée",      cls: "st-done", filter: "Terminée" },
 };
 // Une commande en livraison passe par « En livraison » (géré par le livreur) puis « Terminée »
-const nextStatus = o => ({ new: "prep", prep: "ready", ready: o.mode === "livraison" ? "livraison" : "done", livraison: "done", done: "new" })[o.status] || "prep";
+const nextStatus = o => ({ new: "prep", prep: "ready", ready: o.mode === "livraison" ? "livraison" : "done", livraison: "done" })[o.status] || null; // « Terminée » est définitif : plus aucun changement
 const statusLabel = (s, o) => s === "done" && o.mode === "livraison" ? "Terminée" : (STATUS[s] || STATUS.new).label;
 let kFilter = "all", knownIds = null, kTimer = null, dTimer = null, audioCtx = null;
 const staffMode = () => document.body.classList.contains("kitchen-mode") || document.body.classList.contains("driver-mode");
@@ -1134,10 +1152,11 @@ function renderKitchen() {
   $("#kCount").textContent = todays.length;
   $("#kClock").textContent = hhmm(now);
   const count = s => orders.filter(o => o.status === s).length;
-  $("#kFilters").innerHTML = [["all", "Toutes", orders.length], ...Object.entries(STATUS).map(([k, v]) => [k, v.filter || v.label, count(k)])]
+  $("#kFilters").innerHTML = [["all", "En cours", orders.filter(o => o.status !== "done").length], ...Object.entries(STATUS).map(([k, v]) => [k, v.filter || v.label, count(k)])]
     .map(([k, l, n]) => `<button class="k-filter f-${k}" aria-pressed="${kFilter === k}" data-kf="${k}">${l}<i>${n}</i></button>`).join("");
 
-  const list = orders.filter(o => kFilter === "all" || o.status === kFilter);
+  // « En cours » masque les commandes terminées : elles ne restent visibles que dans le filtre « Terminée »
+  const list = orders.filter(o => kFilter === "all" ? o.status !== "done" : o.status === kFilter);
   $("#kGrid").innerHTML = list.length ? list.map(o => {
     const st = STATUS[o.status] || STATUS.new, t = new Date(o.pickupAt), deliv = o.mode === "livraison";
     return `<article class="k-card ${st.cls} ${fresh.includes(o.id) ? "is-new" : ""}">
@@ -1145,45 +1164,53 @@ function renderKitchen() {
         <span class="k-time"><small>${deliv ? "Livraison" : "Retrait"}${sameDay(t, now) ? "" : " · " + dayLabel(t)}</small>${hhmm(t)}</span></div>
       <div class="k-body">
         <div class="k-who"><b>${esc(o.name)}</b><span class="mode-pill">${deliv ? "Livraison" : "À emporter"}</span></div>
-        <div style="margin-bottom:8px">📞 <a href="tel:${esc(o.phone.replace(/[\s.\-]/g, ""))}">${esc(o.phone)}</a></div>
-        ${deliv && o.address ? `<div style="margin-bottom:8px">📍 ${esc(fullAddr(o))}${o.address.floor ? " · " + esc(o.address.floor) : ""}</div>` : ""}
+        <div style="margin-bottom:8px"><a href="tel:${esc(o.phone.replace(/[\s.\-]/g, ""))}">${esc(o.phone)}</a></div>
+        ${deliv && o.address ? `<div style="margin-bottom:8px">${esc(fullAddr(o))}${o.address.floor ? " · " + esc(o.address.floor) : ""}</div>` : ""}
         <ul class="k-items">${o.items.map(i => `<li><span class="q">${i.qty}×</span>${esc(i.name)}${i.opts.length ? `<em>${esc(i.opts.join(" · "))}</em>` : ""}</li>`).join("")}</ul>
-        ${o.comment ? `<div class="k-comment">💬 ${esc(o.comment)}</div>` : ""}
+        ${o.comment ? `<div class="k-comment">${esc(o.comment)}</div>` : ""}
         <div class="k-total"><span>Total${o.fee ? ` <small style="font-weight:500">(dont livraison ${eur(o.fee)})</small>` : ""}</span><span>${eur(o.total)}</span></div>
         <div class="k-pay">${payBadge(o)}</div>
       </div>
-      <button class="k-status" data-st="${o.id}">${statusLabel(o.status, o)}<small>Toucher pour passer à « ${statusLabel(nextStatus(o), o)} »</small></button>
+      ${nextStatus(o)
+        ? `<button class="k-status" data-st="${o.id}">${statusLabel(o.status, o)}<small>Toucher pour passer à « ${statusLabel(nextStatus(o), o)} »</small></button>`
+        : `<div class="k-status">${statusLabel(o.status, o)}<small>Commande clôturée</small></div>`}
     </article>`;
-  }).join("") : `<div class="k-empty">Aucune commande${kFilter === "all" ? "" : " avec ce statut"}.</div>`;
+  }).join("") : `<div class="k-empty">Aucune commande${kFilter === "all" ? " en cours" : " avec ce statut"}.</div>`;
 }
 function cycleStatus(id) {
   const orders = load(K.orders, []); const o = orders.find(x => x.id === id); if (!o) return;
-  o.status = nextStatus(o);
+  const next = nextStatus(o); if (!next) return; // commande terminée : figée
+  o.status = next;
   if (o.status === "done" && o.mode === "livraison") o.deliveredAt = new Date().toISOString();
   save(K.orders, orders); renderKitchen();
+  if (o.status === "done" && kFilter === "all") toast(o.num + " terminée, retirée de l'écran");
 }
 
 /* =====================================================================
    ÉCRAN LIVREUR (commandes en livraison uniquement)
    ===================================================================== */
 function driverCard(o, now, action) {
-  const st = STATUS[o.status] || STATUS.new, t = new Date(o.pickupAt);
-  const maps = "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(fullAddr(o));
+  const st = STATUS[o.status] || STATUS.new, t = new Date(o.pickupAt), a = o.address || {};
+  const maps = "https://www.google.com/maps/dir/?api=1&destination=" + encodeURIComponent(fullAddr(o));
+  const tel = "tel:" + o.phone.replace(/[\s.\-]/g, "");
   const n = o.items.reduce((s, i) => s + i.qty, 0);
-  return `<article class="k-card ${st.cls}">
-    <div class="k-top"><span class="k-num">${esc(o.num)}</span>
-      <span class="k-time"><small>Livraison${sameDay(t, now) ? "" : " · " + dayLabel(t)}</small>${hhmm(t)}</span></div>
-    <div class="k-body">
-      <div class="k-who"><b>${esc(o.name)}</b>${payBadge(o)}</div>
-      <div class="d-line">📍 <a href="${esc(maps)}" target="_blank" rel="noopener">${esc(fullAddr(o))}</a></div>
-      ${o.address && o.address.floor ? `<div class="d-line">🚪 ${esc(o.address.floor)}</div>` : ""}
-      <div class="d-line">📞 <a href="tel:${esc(o.phone.replace(/[\s.\-]/g, ""))}">${esc(o.phone)}</a></div>
-      ${o.comment ? `<div class="k-comment">💬 ${esc(o.comment)}</div>` : ""}
-      <div class="d-line" style="margin-top:8px;opacity:.8">${n} article${n > 1 ? "s" : ""} · ${eur(o.total)}</div>
+  return `<article class="d-card ${st.cls}">
+    <div class="d-in">
+      <div class="d-top">
+        <div><div class="d-num">${esc(o.num)}</div>
+          ${o.paye ? `<span class="d-pay">Déjà payé</span>` : `<span class="d-pay due">À encaisser : ${eur(o.total)}</span>`}</div>
+        <div class="d-time">${hhmm(t)}<small>${cap(dayLabel(t))}</small></div>
+      </div>
+      <div class="d-name">${esc(o.name)}</div>
+      <div class="d-addr">${esc(a.street || "")}<br>${esc(a.cp || "")} ${esc(a.city || "")}${a.floor ? `<small>${esc(a.floor)}</small>` : ""}</div>
+      ${o.comment ? `<div class="k-comment">${esc(o.comment)}</div>` : ""}
+      <div class="d-acts">
+        <a class="d-act" href="${esc(maps)}" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg>Itinéraire</a>
+        <a class="d-act" href="${esc(tel)}"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>Appeler</a>
+      </div>
     </div>
-    ${action
-      ? `<button class="k-status" data-drv="${o.id}" data-from="${o.status}" data-to="${action.to}">${action.label}</button>`
-      : `<div class="k-status">${st.label}<small>En cuisine</small></div>`}
+    <div class="d-foot"><span>${n} article${n > 1 ? "s" : ""} · ${eur(o.total)}</span><b>${statusLabel(o.status, o)}</b></div>
+    ${action ? `<button class="k-status" data-drv="${o.id}" data-from="${o.status}" data-to="${action.to}">${action.label}</button>` : ""}
   </article>`;
 }
 function renderDriver() {
@@ -1193,9 +1220,9 @@ function renderDriver() {
   $("#dClock").textContent = hhmm(now);
   $("#dDone").textContent = orders.filter(o => o.status === "done" && sameDay(new Date(o.deliveredAt || o.pickupAt), now)).length;
   const groups = [
-    ["📦 Prêtes : à récupérer", orders.filter(o => o.status === "ready"), { to: "livraison", label: "J'ai la commande" }],
-    ["🛵 En cours", orders.filter(o => o.status === "livraison"), { to: "done", label: "✅ Livrée" }],
-    ["⏳ En préparation", orders.filter(o => o.status === "new" || o.status === "prep"), null],
+    ["En préparation", orders.filter(o => o.status === "new" || o.status === "prep"), null],
+    ["Prêtes : à récupérer", orders.filter(o => o.status === "ready"), { to: "livraison", label: "J'ai la commande" }],
+    ["En cours", orders.filter(o => o.status === "livraison"), { to: "done", label: "Livrée" }],
   ];
   $("#dBody").innerHTML = groups.map(([title, list, action]) => `
     <section class="d-group"><h2>${title}<i>${list.length}</i></h2>
@@ -1222,7 +1249,7 @@ function purgeDemo() {
    ÉVÉNEMENTS
    ===================================================================== */
 document.addEventListener("click", e => {
-  const t = e.target.closest("[data-add],[data-tab],[data-inc],[data-dec],[data-del],[data-step],[data-goto-menu],[data-open-cart],[data-kf],[data-st],[data-mode],[data-drv]");
+  const t = e.target.closest("[data-add],[data-tab],[data-inc],[data-dec],[data-del],[data-step],[data-goto-menu],[data-open-cart],[data-kf],[data-st],[data-mode],[data-drv],[data-order-mode]");
   if (!t) return;
   const d = t.dataset;
   if (d.add) { const p = byId(d.add); p.options ? openOptions(p) : addToCart(p.id); }
@@ -1240,6 +1267,7 @@ document.addEventListener("click", e => {
   else if (d.kf) { kFilter = d.kf; renderKitchen(); }
   else if (d.st) cycleStatus(d.st);
   else if (d.mode) setMode(d.mode);
+  else if (d.orderMode) { setMode(d.orderMode); toast(d.orderMode === "livraison" ? "Mode livraison choisi" : "Mode à emporter choisi"); } // le lien continue vers #menu
   else if (d.drv) driverStep(d.drv, d.from, d.to);
 });
 $("#cartBtn").onclick = () => openDrawer();
