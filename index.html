@@ -1079,7 +1079,8 @@ const STATUS = {
   done:      { label: "Récupérée",      cls: "st-done", filter: "Terminée" },
 };
 // Une commande en livraison passe par « En livraison » (géré par le livreur) puis « Terminée »
-const nextStatus = o => ({ new: "prep", prep: "ready", ready: o.mode === "livraison" ? "livraison" : "done", livraison: "done" })[o.status] || null; // « Terminée » est définitif : plus aucun changement
+const nextStatus = o => ({ new: "prep", prep: "ready", ready: o.mode === "livraison" ? null : "done", livraison: null })[o.status] || null;
+// Cuisine : une livraison « Prête » est prise en charge, puis clôturée, par le livreur uniquement ; « Terminée » est définitif
 const statusLabel = (s, o) => s === "done" && o.mode === "livraison" ? "Terminée" : (STATUS[s] || STATUS.new).label;
 let kFilter = "all", knownIds = null, kTimer = null, dTimer = null, audioCtx = null;
 const staffMode = () => document.body.classList.contains("kitchen-mode") || document.body.classList.contains("driver-mode");
@@ -1173,13 +1174,13 @@ function renderKitchen() {
       </div>
       ${nextStatus(o)
         ? `<button class="k-status" data-st="${o.id}">${statusLabel(o.status, o)}<small>Toucher pour passer à « ${statusLabel(nextStatus(o), o)} »</small></button>`
-        : `<div class="k-status">${statusLabel(o.status, o)}<small>Commande clôturée</small></div>`}
+        : `<div class="k-status">${statusLabel(o.status, o)}<small>${o.status === "ready" ? "En attente du livreur" : o.status === "livraison" ? "Clôture par le livreur uniquement" : "Commande clôturée"}</small></div>`}
     </article>`;
   }).join("") : `<div class="k-empty">Aucune commande${kFilter === "all" ? " en cours" : " avec ce statut"}.</div>`;
 }
 function cycleStatus(id) {
   const orders = load(K.orders, []); const o = orders.find(x => x.id === id); if (!o) return;
-  const next = nextStatus(o); if (!next) return; // commande terminée : figée
+  const next = nextStatus(o); if (!next) return; // en livraison (livreur seul) ou terminée : figée
   o.status = next;
   if (o.status === "done" && o.mode === "livraison") o.deliveredAt = new Date().toISOString();
   save(K.orders, orders); renderKitchen();
